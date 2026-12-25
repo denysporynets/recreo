@@ -1,6 +1,6 @@
 # Recreo
 
-Seis juegos de lógica y atención para el móvil: Reinas, Sol y luna, Fusión, Parcelas, Gemelos y Ausente. Retos diarios, práctica en tres niveles, modo noche y pistas que explican la deducción.
+Seis juegos de lógica y atención para el móvil: Reinas, Sol y luna, Fusión, Parcelas, Gemelos y Ausente. Treinta niveles por juego, retos diarios, modo noche y pistas que explican la deducción.
 
 **Jugar:** https://denysporynets.github.io/recreo/
 

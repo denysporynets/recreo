@@ -165,20 +165,27 @@
   const M = L.gemelos = {};
   // grupos de objetos que se confunden entre sí por forma o color
   M.GRUPOS = `📕 📗 📘 📙 📚 📖|⚽ 🏀 🏈 🏉 🎾 ⚾ 🏐 🥎|🎸 🎻 🎺 🎷 🥁 🎹 🪗 🪕|🔨 🪓 🔧 🪛 🔩 ⚙️ ⛏️|👒 🎩 🧢 🎓 👑 ⛑️|🧤 🧣 🧦 👔 👗|🔑 🔒 🔓 🗝️|📷 🎥 📺 📻 🎬|⌚ ⏰ ⏳ 🧭|🎁 📦 🧳 🎒 👜 💼 👛 🛍️|🚗 🚕 🚙 🚌 🚑 🚒 🚜|🍎 🍏 🍐 🍊 🍋 🍑 🥭|💎 🔮 🧿 💍|🥇 🥈 🥉 🏆 🎖️|📱 📞 💻 🔋 🔌 🖨️ ⌨️|🔦 💡 🔍 🔭 🔬 🕯️|🛹 🛴 🚲 🛵 🛞|🍕 🍔 🌭 🌮 🌯 🥪|🍩 🍪 🎂 🍫 🧁 🍰|🎤 🎧 🎮 🎲 🕹️|🎯 🎳 🥊 🏓 🏸 🏒|💊 🧪 🌂 🩹 🌡️|🧲 🧯 🪣 🧹 🧺|💌 📌 📎 ✂️ 📏|🧸 🎈 🪁 🧩 🪀|🃏 💳 🔔 💰 🪙|🛷 🎿 🤿 ⛸️|🧀 🥕 🌽 🥦 🍆 🌶️|👟 👢 🥾 👠 👞 🩴|🧶 🧵 🪡 🧷|🍾 🍷 🥤 🧃 🍺 🍼|☕ 🍵 🫖 🥣|🍿 🍟 🥨 🥐 🥖|🍭 🍬 🍡 🍦|💿 💾 📼 🧮|🗺️ 📰 🎫 🧾|🎄 🎃 🌵 🌻 🌹 🪴|🕶️ 👓 🥽 💄|🐚 🦀 🐙 🐠|🚀 ✈️ 🚁 ⛵ ⚓|🍉 🍇 🍓 🍒 🍌 🍍 🥝|🪑 🛋️ 🚪 🛁|🏹 🛡️ 🪃 🪄|🪤 🪜 🧱 🪵`.split('|').map(s => s.split(' '));
-  M.TAM = [[[4, 4], [4, 5], [5, 5], [5, 6], [6, 6]], [[5, 5], [5, 6], [6, 6], [6, 7], [6, 8]], [[6, 6], [6, 7], [6, 8], [7, 7], [7, 8]]]; // columnas y filas de cada fase
+  // siluetas de tablero: cada fase usa una distinta para que la pantalla cambie
+  const SIL = { entero: () => true, ovalo: (x, y) => x * x * .8 + y * y * .9 <= 1.12, hexagono: (x, y) => Math.abs(x) * .55 + Math.abs(y) <= 1.22, reloj: (x, y) => Math.abs(x) <= .5 + .6 * Math.abs(y), anillo: (x, y) => Math.abs(x) > .34 || Math.abs(y) > .26, dientes: (x, y, c, f, h) => c % 2 === 0 || (f > 0 && f < h - 1) };
+  L.siluetas = Object.keys(SIL);
+  L.forma = (meta, sil, maxW, r) => { for (const s of [sil, 'entero']) { const op = []; let mejor = 9;
+      for (let w = 3; w <= maxW; w++) for (let h = Math.ceil(w * .9); h <= Math.min(11, Math.ceil(w * 1.7)); h++) { const pos = rango(w * h).filter(k => { const c = k % w, f = k / w | 0; return SIL[s](c / (w - 1) * 2 - 1, (f + (c % 2) * .5) / (h - .5) * 2 - 1, c, f, h); }), d = Math.abs(pos.length - meta); if (d <= 2 && d <= mejor) { mejor = d; op.push({ w, h, pos, d }); } }
+      const v = op.filter(o => o.d <= mejor + 1); if (v.length) return v[Math.floor(r() * v.length)]; }
+    const w = Math.min(maxW, Math.ceil(Math.sqrt(meta / 1.3))), h = Math.ceil(meta / w); return { w, h, pos: rango(w * h) }; };
+  const crece = (n, f, a0, a1, b0, b1) => { const q = (n - 1) / 29, a = a0 + (a1 - a0) * q, b = b0 + (b1 - b0) * q; return Math.round(a + (b - a) * f / 4); };
   M.PAREJAS = [[1, 2, 2, 3, 3], [2, 3, 3, 3, 3], [3, 3, 3, 4, 4]]; M.FASES = 5; M.LIMITE = 150;
-  M.genera = (nivel, i) => { const r = L.azar(7919 * (nivel + 1) + i * 104729);
-    return { tam: M.TAM[nivel], fases: Array.from({ length: M.FASES }, (_, fa) => { const [w, h] = M.TAM[nivel][fa], N = w * h, q = M.PAREJAS[nivel][fa]; const gs = L.baraja(M.GRUPOS.map(g => L.baraja([...g], r)), r); let u = [];
-      if (nivel === 0) for (let k = 0; u.length < N - q; k++) gs.forEach(g => u.length < N - q && g[k] && u.push(g[k])); else u = gs.flat().slice(0, N - q); // en difícil salen juntos los que se parecen
-      const p = L.baraja([...u], r).slice(0, q); return L.baraja([...u, ...p], r); }) }; };
+  // n: nivel de 1 a 30 · semilla: cambia el tablero sin cambiar la dificultad
+  M.genera = (n, semilla) => { const r = L.azar(7919 * n + semilla * 104729), d = Math.min(2, (n - 1) / 10 | 0), sil = L.baraja([...L.siluetas], r), junto = [1, 3, 9][d];
+    return { fases: rango(M.FASES).map(f => { const F = L.forma(crece(n, f, 14, 36, 28, 58), sil[f], 7, r), q = M.PAREJAS[d][f], N = F.pos.length - q, gs = L.baraja(M.GRUPOS.map(g => L.baraja([...g], r)), r), u = [];
+      for (let k = 0; u.length < N; k++) for (const g of gs) u.push(...g.slice(k * junto, (k + 1) * junto)); u.length = N; // cuanto más nivel, más objetos parecidos juntos
+      return { ...F, objs: L.baraja([...u, ...L.baraja([...u], r).slice(0, q)], r) }; }) }; };
 
   // ---------------------------------------------------------------- AUSENTE (contrarreloj): del 1 al N falta uno
   const A = L.ausente = {};
-  A.TAM = [[[4, 3], [4, 4], [5, 4], [5, 5], [6, 5]], [[5, 5], [6, 5], [6, 6], [6, 7], [6, 8]], [[6, 6], [6, 8], [7, 8], [8, 8], [8, 10]]];
   A.OPC = [[3, 3, 4, 4, 5], [4, 4, 5, 5, 6], [5, 5, 6, 6, 7]]; A.TINTAS = [1, 3, 6]; A.FASES = 5; A.LIMITE = 150;
-  A.genera = (nivel, i) => { const r = L.azar(15485863 + 6151 * (nivel + 1) + i * 32452843);
-    return { tam: A.TAM[nivel], fases: A.TAM[nivel].map(([w, h], f) => { const N = w * h + 1, falta = 1 + Math.floor(r() * N), nums = L.baraja(rango(N).map(x => x + 1).filter(x => x !== falta), r);
-      return { N, falta, nums, tinta: nums.map(() => Math.floor(r() * A.TINTAS[nivel])), opc: L.baraja([falta, ...L.baraja([...nums], r).slice(0, A.OPC[nivel][f] - 1)], r) }; }) }; };
+  A.genera = (n, semilla) => { const r = L.azar(15485863 + 6151 * n + semilla * 32452843), d = Math.min(2, (n - 1) / 10 | 0), sil = L.baraja([...L.siluetas], r), tono = Math.floor(r() * 6);
+    return { fases: rango(A.FASES).map(f => { const F = L.forma(crece(n, f, 12, 36, 28, 80), sil[f], 8, r), N = F.pos.length + 1, falta = 1 + Math.floor(r() * N), nums = L.baraja(rango(N).map(x => x + 1).filter(x => x !== falta), r);
+      return { ...F, N, falta, nums, tinta: nums.map(() => (tono + Math.floor(r() * A.TINTAS[d])) % 6), opc: L.baraja([falta, ...L.baraja([...nums], r).slice(0, A.OPC[d][f] - 1)], r) }; }) }; };
 
   G.Logica = L; if (typeof module !== 'undefined') module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);
