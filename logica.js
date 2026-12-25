@@ -90,7 +90,7 @@
     for (const l of T.lineas) for (let k = 0; k < 5; k++) { const s = signo(p, l, k), a = l.c[k], b = l.c[k + 1]; if (!s || !g[a] === !g[b]) continue; const con = g[a] ? a : b, sin = g[a] ? b : a, val = s === 1 ? g[con] : 3 - g[con];
       return da(sin, val, [con, sin], 1, s === 1 ? `El signo = obliga a que las dos casillas sean iguales: aquí va ${NOM[val]}.` : `El signo × obliga a que las dos casillas sean distintas: aquí va ${NOM[val]}.`); }
     for (const l of T.lineas) for (let k = 0; k < 6; k++) { const c = l.c[k]; if (g[c]) continue; for (const [a, b, hueco] of [[k - 1, k - 2], [k + 1, k + 2], [k - 1, k + 1, 1]]) { const x = l.c[a], y = l.c[b]; if (a < 0 || b < 0 || a > 5 || b > 5 || !g[x] || g[x] !== g[y]) continue;
-      return da(c, 3 - g[x], [x, y, c], 1, hueco ? `Hay ${PLU[g[x]]} a los dos lados. Otro más harían tres seguidos, así que aquí va ${NOM[3 - g[x]]}.` : `Ya hay dos ${PLU[g[x]]} seguidos. Para no juntar tres, aquí va ${NOM[3 - g[x]]}.`); } }
+      return da(c, 3 - g[x], [x, y, c], 1, hueco ? `Hay ${PLU[g[x]]} a los dos lados. ${g[x] === 1 ? 'Otro más haría tres seguidos' : 'Otra más haría tres seguidas'}, así que aquí va ${NOM[3 - g[x]]}.` : `Ya hay dos ${PLU[g[x]]} ${g[x] === 1 ? 'seguidos' : 'seguidas'}. Para no juntar tres, aquí va ${NOM[3 - g[x]]}.`); } }
     for (const l of T.lineas) for (const v of [1, 2]) if (l.c.filter(c => g[c] === v).length === 3) { const e = l.c.filter(c => !g[c]); if (e.length) return { ...da(e[0], 3 - v, l.c, 1, `La ${l.t} ${l.i + 1} ya tiene sus tres ${PLU[v]}. Lo que falta son ${PLU[3 - v]}.`), celdas: e }; }
     let mejor = null;
     for (const l of T.lineas) { const e = l.c.filter(c => !g[c]); if (!e.length) continue; const pos = T.posibles(p, l, g); if (!pos.length) return { tipo: 'error', foco: l.c, txt: `La ${l.t} ${l.i + 1} ya no se puede completar.` };
@@ -115,7 +115,7 @@
   P.area = r => (r[2] - r[0] + 1) * (r[3] - r[1] + 1);
   P.celdas = (p, r) => { const o = []; for (let y = r[0]; y <= r[2]; y++) for (let x = r[1]; x <= r[3]; x++) o.push(y * p.w + x); return o; };
   P.cabe = (q, r) => (!q.n || P.area(r) === q.n) && (!q.f || P.forma(r) === q.f);
-  P.nombre = q => (q.n ? 'el ' + q.n : 'la pista') + (q.f ? [' ', ' cuadrada', ' alta', ' ancha'][q.f] : '');
+  P.nombre = q => (q.n ? 'el ' + q.n : 'la pista') + (q.f ? (q.n ? ['', ' cuadrado', ' alto', ' ancho'] : ['', ' cuadrada', ' alta', ' ancha'])[q.f] : '');
   P.cands = p => p.pis.map((q, i) => { const y = q.c / p.w | 0, x = q.c % p.w, o = []; for (let a = 0; a <= y; a++) for (let b = 0; b <= x; b++) for (let c = y; c < p.h; c++) for (let d = x; d < p.w; d++) { const r = [a, b, c, d]; if (!P.cabe(q, r)) continue; const cs = P.celdas(p, r); if (p.pis.some((z, j) => j !== i && cs.includes(z.c))) continue; o.push({ r, cs }); } return o; });
   // puestas: Map pista → rect. Devuelve la siguiente parcela segura y su explicación.
   P.paso = (p, puestas) => {
@@ -125,7 +125,7 @@
     let tocado = false;
     for (let vuelta = 0; vuelta < 60; vuelta++) {
       for (const i of act) if (!C[i].length) return { tipo: 'error', foco: [p.pis[i].c], txt: `No hay sitio para ${P.nombre(p.pis[i])}.` };
-      for (const i of act) if (C[i].length === 1) return tocado ? pon(i, 3, C[i][0].cs, `Descuenta las casillas que sus vecinas van a ocupar seguro y las que solo alcanza ella: para ${P.nombre(p.pis[i])} queda una única posición.`)
+      for (const i of act) if (C[i].length === 1) return tocado ? pon(i, 3, C[i][0].cs, `Descuenta las casillas que ocuparán seguro las pistas vecinas y las que solo alcanza esta: para ${P.nombre(p.pis[i])} queda una única posición.`)
         : pon(i, 1, C[i][0].cs, `Mira el hueco que hay alrededor: ${P.nombre(p.pis[i])} solo cabe de una manera.`);
       let cambio = false;
       for (let c = 0; c < p.w * p.h; c++) if (!ocu.has(c)) { const q = act.filter(i => C[i].some(x => x.cs.includes(c))); if (!q.length) return { tipo: 'error', foco: [c], txt: 'A esta casilla ya no llega ninguna pista.' };

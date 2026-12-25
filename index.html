@@ -1,16 +1,22 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Recreo</title>
-<meta name="claude:search" content="Hub de juegos de lógica y atención en español para el móvil: Reinas, Sol y luna, Fusión, Parcelas, Gemelos y Ausente. Cada uno tiene treinta niveles, un reto diario y pistas que explican la deducción. Bandas de color con tableros ilustrados. Parecido a Queens, Tango, Sumbreak y Patches o Shikaku.">
+<meta name="description" content="Seis juegos de lógica y atención para el móvil: Reinas, Sol y luna, Fusión, Parcelas, Gemelos y Ausente. Treinta niveles, retos diarios y sin conexión.">
+<meta property="og:title" content="Recreo"><meta property="og:description" content="Seis juegos de lógica y atención para el móvil."><meta property="og:type" content="website"><meta property="og:url" content="https://denysporynets.github.io/recreo/"><meta property="og:image" content="https://denysporynets.github.io/recreo/icono.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Recreo"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ff9db1"><link rel="apple-touch-icon" href="icono.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css"></head><body>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Recreo"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff9db1"><link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+<script>
+// antes de pintar: el modo elegido, para que no haya destello. La letra redondeada solo se descarga donde el sistema no la trae
+{ let m; try { m = JSON.parse(localStorage.recreo || '{}').modo; } catch { } if (m) document.documentElement.dataset.modo = m;
+  if (m ? m === 'noche' : matchMedia('(prefers-color-scheme:dark)').matches) document.querySelector('meta[name=theme-color]').content = '#5e2438';
+  if (!CSS.supports('font', '-apple-system-body')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap' })); }
+</script></head><body>
 <main id="hub"><header><h1>Recreo</h1><p id="racha"></p><button id="luz" class="ico"></button></header><nav id="bandas" aria-label="Juegos"></nav></main>
 <main id="juego" hidden>
   <header><button id="pausa" class="bola" aria-label="Pausa y ajustes"></button><button id="reini" class="bola" aria-label="Reiniciar la partida"></button><div id="pildora"><span id="fase"></span><output id="reloj">0:00</output><i id="resta"></i></div></header>
-  <div id="marco"><div id="tablero"></div><p id="aviso" role="status" hidden></p><div id="inicio" hidden><button id="empieza">Empezar</button></div></div>
+  <div id="marco"><div id="tablero"></div><p id="aviso" role="status" hidden></p><div id="inicio" hidden><p id="previa"></p><button id="empieza">Empezar</button></div></div>
   <div id="opciones" hidden role="group" aria-label="Opciones"></div>
   <div id="mando"><div id="voz" aria-live="polite"><p id="txt"></p></div><button id="deshacer" class="mano"></button><button id="pista" class="mano"></button></div>
   <div id="fiesta" aria-hidden="true"></div>
