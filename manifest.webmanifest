@@ -1,1 +1,1 @@
-{"name":"Recreo","short_name":"Recreo","lang":"es","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#ff9db1","theme_color":"#ff9db1","icons":[{"src":"icono.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
+{"name":"Recreo","short_name":"Recreo","lang":"es","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#ff9db1","theme_color":"#ff9db1","icons":[{"src":"icono.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

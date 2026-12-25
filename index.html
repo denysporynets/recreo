@@ -9,10 +9,11 @@
 <link rel="stylesheet" href="estilo.css"></head><body>
 <main id="hub"><header><h1>Recreo</h1><p id="racha"></p><button id="luz" class="ico"></button></header><nav id="bandas" aria-label="Juegos"></nav></main>
 <main id="juego" hidden>
-  <header><button id="pausa" class="bola" aria-label="Pausa y ajustes"></button><div id="pildora"><i id="resta"></i><output id="reloj">0:00</output><span id="fase"></span></div><button id="deshacer" class="bola" aria-label="Deshacer"></button><button id="pista" class="bola" aria-label="Pista"></button></header>
-  <div id="marco"><div id="tablero"></div><div id="inicio" hidden><button id="empieza">Empezar</button></div></div>
+  <header><button id="pausa" class="bola" aria-label="Pausa y ajustes"></button><button id="reini" class="bola" aria-label="Reiniciar la partida"></button><div id="pildora"><span id="fase"></span><output id="reloj">0:00</output><i id="resta"></i></div></header>
+  <div id="marco"><div id="tablero"></div><p id="aviso" role="status" hidden></p><div id="inicio" hidden><button id="empieza">Empezar</button></div></div>
   <div id="opciones" hidden role="group" aria-label="Opciones"></div>
-  <div id="voz" aria-live="polite"><p id="txt"></p><button id="aplica" hidden>Aplicar</button></div>
+  <div id="mando"><div id="voz" aria-live="polite"><p id="txt"></p></div><button id="deshacer" class="mano"></button><button id="pista" class="mano"></button></div>
+  <div id="fiesta" aria-hidden="true"></div>
 </main>
 <dialog id="hoja"><div id="hojac"></div></dialog>
 <script src="logica.js"></script><script src="puzles.js"></script><script src="orden.js"></script><script src="app.js"></script>

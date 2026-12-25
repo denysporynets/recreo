@@ -7,7 +7,9 @@ const I = {
   luna: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 14.800A9 9 0 1 1 9.200 3.500a7.400 7.400 0 0 0 11.300 11.300z" fill="#5a6be0" stroke="#3543ad" stroke-width="1.500" stroke-linejoin="round"/></svg>',
   noche: svg('<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z" fill="currentColor"/>'), dia: svg('<circle cx="12" cy="12" r="4.500" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/>'),
   pausa: svg('<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="3.400"/>'), ayuda: svg('<circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.400-1.300 1-1.300 1.900M12 17.200v.1"/>'),
-  deshacer: svg('<path d="M8 5L4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11h-3"/>'), reinicio: svg('<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/>'), pista: svg('<path d="M9 18h6M10 21.500h4M8.500 14.800A6.500 6.500 0 1 1 15.500 14.800c-.6.500-.8 1-.8 1.700H9.300c0-.7-.2-1.200-.8-1.700z"/>'), hecho: svg('<path d="M4 13l5 5L20 6"/>', 'style="stroke-width:3.400"')
+  deshacer: svg('<path d="M8 5L4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11h-3"/>'), reinicio: svg('<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/>'), pista: svg('<path d="M9 18h6M10 21.500h4M8.500 14.800A6.500 6.500 0 1 1 15.500 14.800c-.6.500-.8 1-.8 1.700H9.300c0-.7-.2-1.200-.8-1.700z"/>'), hecho: svg('<path d="M4 13l5 5L20 6"/>', 'style="stroke-width:3.400"'),
+  vida: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.800S2.800 15.400 2.800 9A5.200 5.200 0 0 1 12 5.900 5.200 5.200 0 0 1 21.200 9c0 6.400-9.200 11.800-9.200 11.800z" fill="currentColor"/></svg>',
+  otro: svg('<path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c1.700 0 2.900-1.100 3.900-2.700M13.600 9.700C14.600 8.100 15.800 7 17.500 7H21M18.500 4.200L21.300 7l-2.800 2.800M18.500 14.200l2.800 2.800-2.800 2.800"/>')
 };
 const ZONA = ['#f9a8c8', '#9cc5f7', '#f9e07a', '#a5da95', '#f8b56f', '#c4aaf5', '#86dfdb', '#cbc8d4', '#ec7f73'];
 const CAMPO = ['#f7d86c', '#9ad38b', '#f4b173', '#a5d8e6', '#d8b7ef', '#f3a7a0', '#c5dc72', '#e6cfa4', '#8fd0b5', '#f2c4dc'];
@@ -36,33 +38,37 @@ const racha = () => { const ids = Object.keys(JUEGOS), ok = f => ids.some(i => S
 // ------------------------------------------------------------------ juegos
 const casilla = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-k]'); return el && $('tablero').contains(el) ? +el.dataset.k : -1; };
 const JUEGOS = {
-  reinas: { nombre: 'Reinas', c: 'light-dark(#ff9db1,#5e2438)', ct: 'light-dark(#221c33,#ffe3ea)', regla: 'Una reina en cada fila, columna y color. No pueden tocarse.',
+  reinas: { nombre: 'Reinas', c: 'light-dark(#ff9db1,#5e2438)', ct: 'light-dark(#221c33,#ffe3ea)', vivo: 'light-dark(#ff9db1,#ff9db1)', regla: 'Una reina en cada fila, columna y color. No pueden tocarse.',
     ayuda: ['Coloca <b>una reina en cada fila, en cada columna y en cada zona de color</b>.', 'Dos reinas no pueden tocarse, ni siquiera en diagonal.', 'Toca una vez para tachar, dos para poner la reina y tres para borrar. Arrastra para tachar varias casillas.', 'Truco: empieza por las zonas pequeñas y por las que caben en una sola línea.'],
     abre: (s, n, i) => { const p = L.reinas.lee(s), c = L.baraja(Array.from({ length: p.n }, (_, k) => k), L.azar(i * 31 + n)); p.reg = p.reg.map(z => c[z]); return p; }, nuevo: p => Array(p.n * p.n).fill(0), dim: p => [p.n, p.n],
     autos: j => { const a = new Set(); if (S.auto) j.e.forEach((v, q) => v === 2 && j.e.forEach((w, k) => !w && k !== q && L.reinas.ataca(j.p, q, k) && a.add(k))); return a; },
     pinta: j => { const { p, e } = j, n = p.n, au = JUEGOS.reinas.autos(j), qs = e.flatMap((v, k) => v === 2 ? [k] : []);
       return e.map((v, k) => { const mal = v === 2 && qs.some(q => q !== k && L.reinas.ataca(p, q, k)), x = v === 1 || (!v && au.has(k)), r = k / n | 0, c = k % n;
         return `<button data-k="${k}" style="background-color:${ZONA[p.reg[k]]}" class="${c < n - 1 && p.reg[k] !== p.reg[k + 1] ? 'd ' : ''}${r < n - 1 && p.reg[k] !== p.reg[k + n] ? 'a ' : ''}${x ? 'x ' : ''}${x && !v ? 'auto ' : ''}${mal ? 'mal' : ''}" aria-label="Fila ${r + 1}, columna ${c + 1}, zona ${L.COLORES[p.reg[k]]}${v === 2 ? ', reina' : x ? ', tachada' : ''}">${v === 2 ? I.corona : x ? I.x : ''}</button>`; }).join(''); },
-    toca: (j, k) => { const v = j.e[k], a = JUEGOS.reinas.autos(j).has(k); j.e[k] = v === 2 ? 0 : v === 1 || a ? 2 : 1; },
+    avance: j => { const q = j.e.flatMap((v, k) => v === 2 ? [k] : []); return q.filter(a => !q.some(b => a !== b && L.reinas.ataca(j.p, a, b))).length / j.p.n; },
+    toca: (j, k) => { j.toque = k; const v = j.e[k], a = JUEGOS.reinas.autos(j).has(k); j.e[k] = v === 2 ? 0 : v === 1 || a ? 2 : 1; },
     gana: j => { const q = j.e.flatMap((v, k) => v === 2 ? [k] : []); return q.length === j.p.n && q.every((a, i) => q.every((b, m) => m <= i || !L.reinas.ataca(j.p, a, b))); },
     pista: j => { const sol = new Set(j.p.sol), k = j.e.findIndex((v, i) => (v === 2 && !sol.has(i)) || (v === 1 && sol.has(i)));
       if (k >= 0) return { foco: [k], txt: j.e[k] === 2 ? 'Esta reina no puede ir aquí. Quítala y repasa lo que dedujiste a partir de ella.' : 'Has tachado una casilla que hace falta. Quita la marca antes de seguir.', haz: () => j.e[k] = 0 };
       const s = L.reinas.paso(j.p, new Set(j.e.flatMap((v, i) => v === 2 ? [i] : [])), new Set(j.e.flatMap((v, i) => v === 1 ? [i] : []))); return s && { foco: s.foco, meta: s.celdas, txt: s.txt, haz: () => s.celdas.forEach(c => j.e[c] = s.tipo === 'reina' ? 2 : 1) }; } },
 
-  tango: { nombre: 'Sol y luna', c: 'light-dark(#2d2a6e,#25225c)', ct: '#fff', regla: 'Tres soles y tres lunas por línea. Nunca tres iguales seguidos.',
+  tango: { nombre: 'Sol y luna', c: 'light-dark(#2d2a6e,#25225c)', ct: '#fff', vivo: 'light-dark(#2d2a6e,#aab4ff)', regla: 'Tres soles y tres lunas por línea. Nunca tres iguales seguidos.',
     ayuda: ['Rellena el tablero: <b>cada fila y cada columna lleva tres soles y tres lunas</b>.', 'No puede haber tres iguales seguidos, ni en horizontal ni en vertical.', 'El signo <b>=</b> une dos casillas iguales. El signo <b>×</b>, dos distintas.', 'Toca una vez para el sol, dos para la luna y tres para borrar.', 'Truco: busca parejas juntas y huecos entre dos iguales. Después, cuenta.'],
     abre: s => { const p = L.tango.lee(s); p.sol = L.tango.resuelve(p).g; return p; }, nuevo: p => [...p.g], dim: () => [6, 6],
     malas: j => { const m = new Set(), { p, e } = j; for (const l of L.tango.lineas) { const v = l.c.map(c => e[c]); for (let i = 0; i < 6; i++) { if (i > 1 && v[i] && v[i] === v[i - 1] && v[i] === v[i - 2]) [i, i - 1, i - 2].forEach(q => m.add(l.c[q])); if (i < 5) { const s = l.t === 'fila' ? p.h[l.c[i]] : p.v[l.c[i]]; if (s && v[i] && v[i + 1] && (s === 1) !== (v[i] === v[i + 1])) { m.add(l.c[i]); m.add(l.c[i + 1]); } } } for (const x of [1, 2]) if (v.filter(y => y === x).length > 3) l.c.forEach((c, i) => v[i] === x && m.add(c)); } return m; },
     pinta: j => { const m = JUEGOS.tango.malas(j), { p, e } = j; return e.map((v, k) => `<button data-k="${k}" class="${p.g[k] ? 'fija ' : ''}${m.has(k) ? 'mal' : ''}" aria-label="Fila ${(k / 6 | 0) + 1}, columna ${k % 6 + 1}${['', ', sol', ', luna'][v]}">${v ? v === 1 ? I.sol : I.luna : ''}</button>`).join(''); },
+    avance: j => { const l = j.p.g.filter(v => !v).length; return 1 - j.e.filter(v => !v).length / l; },
+    llenas: j => { const m = JUEGOS.tango.malas(j); return L.tango.lineas.filter(l => l.c.every(c => j.e[c] && !m.has(c))); },
     toca: (j, k) => { if (!j.p.g[k]) j.e[k] = (j.e[k] + 1) % 3; },
     gana: j => !j.e.includes(0) && !JUEGOS.tango.malas(j).size,
     pista: j => { const k = j.e.findIndex((v, i) => v && v !== j.p.sol[i]); if (k >= 0) return { foco: [k], txt: `Aquí no puede ir ${j.e[k] === 1 ? 'un sol' : 'una luna'}. Bórralo y repasa esa fila y esa columna.`, haz: () => j.e[k] = 0 };
       const s = L.tango.paso(j.p, j.e); return s && { foco: s.foco, meta: s.celdas, txt: s.txt, haz: () => s.celdas.forEach(c => j.e[c] = s.val) }; } },
 
-  fusion: { nombre: 'Fusión', c: 'light-dark(#ffa64d,#6a3a12)', ct: 'light-dark(#221c33,#ffe8d1)', regla: 'Une números iguales hasta dejar uno solo.',
+  fusion: { nombre: 'Fusión', c: 'light-dark(#ffa64d,#6a3a12)', ct: 'light-dark(#221c33,#ffe8d1)', vivo: 'light-dark(#ffa64d,#ffa64d)', regla: 'Une números iguales hasta dejar uno solo.',
     ayuda: ['Arrastra un número sobre un vecino <b>con el mismo número</b>: se suman y ocupan la casilla de destino.', 'La casilla de la que sales queda vacía y <b>ya no se puede cruzar</b>. En diagonal no vale.', 'Las fichas <b>+3</b> o <b>×2</b> se unen a cualquier número, pero solo una vez.', 'Ganas cuando queda un único número. También puedes tocar una ficha y luego su vecina.', 'Truco: antes de unir, mira con quién se juntará el resultado. El orden y el sentido importan.'],
     abre: s => L.fusion.lee(s), nuevo: p => [...p.t], dim: p => [p.w, p.t.length / p.w],
     pinta: j => j.e.map((v, k) => v ? `<button data-k="${k}" class="${v >= 2000 ? 'por' : v >= 1000 ? 'suma' : 'n' + Math.min(6, 1 + Math.floor(Math.log2(v)))} ${j.sel === k ? 'sel' : ''} ${j.nace === k ? 'nace' : ''}" aria-label="${L.fusion.txt(v)}, fila ${(k / j.p.w | 0) + 1}, columna ${k % j.p.w + 1}">${L.fusion.txt(v)}</button>` : `<div class="hueco" data-k="${k}"></div>`).join(''),
+    avance: j => { const n = j.p.t.filter(Boolean).length; return (n - j.e.filter(Boolean).length) / (n - 1); },
     une: (j, a, b) => { const s = a >= 0 && b >= 0 && a !== b && L.fusion.vec(j.p.w, j.e.length, a).includes(b) && L.fusion.une(j.e[a], j.e[b]); if (!s) return false; j.e[a] = 0; j.e[b] = s; j.nace = b; return true; },
     gana: j => { const q = j.e.filter(Boolean); return q.length === 1 && q[0] < 1000; },
     pista: j => { const F = L.fusion, w = j.p.w, s = F.resuelve(j.e, w);
@@ -70,79 +76,96 @@ const JUEGOS = {
         return { foco: [a, b], meta: [b], txt: `Arrastra el ${F.txt(ta)} hacia ${b === a + 1 ? 'la derecha' : b === a - 1 ? 'la izquierda' : b > a ? 'abajo' : 'arriba'}, sobre el ${F.txt(tb)}: hace ${v}. ${fin ? 'Es la última unión.' : par !== undefined ? `Al caer ahí, queda junto a otro ${v}.` : com ? 'Al caer ahí, sigue teniendo al lado un comodín.' : 'Todavía no tiene pareja, pero así las demás fichas siguen conectadas.'}`, haz: () => JUEGOS.fusion.une(j, a, b) }; }
       for (let i = j.hist.length - 1; i >= 0; i--) if (F.resuelve(j.hist[i], w)?.length) { const n = j.hist.length - i; return { foco: [], txt: `Desde aquí ya no se puede terminar. ${n === 1 ? 'La última unión' : `La unión de hace ${n} jugadas`} fue la que lo bloqueó. Vuelve a ese punto y prueba otra.`, haz: () => { j.e = j.hist[i]; j.hist.length = i; }, sinHist: true }; } return null; } },
 
-  parcelas: { nombre: 'Parcelas', c: 'light-dark(#8fd48a,#214a2b)', ct: 'light-dark(#221c33,#ddf6da)', regla: 'Divide el terreno en rectángulos con una sola pista cada uno.',
+  parcelas: { nombre: 'Parcelas', c: 'light-dark(#8fd48a,#214a2b)', ct: 'light-dark(#221c33,#ddf6da)', vivo: 'light-dark(#8fd48a,#8fd48a)', regla: 'Divide el terreno en rectángulos con una sola pista cada uno.',
     ayuda: ['Cubre todo el terreno con <b>rectángulos que contengan una sola pista</b> cada uno.', 'El número dice cuántas casillas ocupa. Si no hay número, lo deduces tú.', 'La forma de la pista también cuenta: <b>cuadrada, alta o ancha</b>. Si es redonda, vale cualquiera.', 'Arrastra de esquina a esquina para trazar. Toca una parcela para quitarla.', 'Truco: mira las esquinas y las casillas a las que solo llega una pista.'],
     abre: s => { const p = L.parcelas.lee(s); p.sol = L.parcelas.resuelve(p).m; return p; }, nuevo: () => [], dim: p => [p.w, p.h],
     dueña: (p, r) => { const cs = L.parcelas.celdas(p, r), q = p.pis.flatMap((x, i) => cs.includes(x.c) ? [i] : []); return q.length === 1 && L.parcelas.cabe(p.pis[q[0]], r) ? q[0] : -1; },
     pos: (p, r) => `left:${r[1] / p.w * 100}%;top:${r[0] / p.h * 100}%;width:${(r[3] - r[1] + 1) / p.w * 100}%;height:${(r[2] - r[0] + 1) / p.h * 100}%`,
     pinta: j => { const { p, e } = j; return e.map(r => { const i = JUEGOS.parcelas.dueña(p, r); return `<div class="par ${i < 0 ? 'mala' : ''}" style="${JUEGOS.parcelas.pos(p, r)};background:${CAMPO[Math.max(0, i) % 10]}"></div>`; }).join('') + Array.from({ length: p.w * p.h }, (_, k) => { const q = p.pis.find(x => x.c === k); return `<div class="cel" data-k="${k}">${q ? `<span class="pis f${q.f}">${q.n || ''}</span>` : ''}</div>`; }).join(''); },
+    avance: j => j.e.reduce((s, r) => s + (JUEGOS.parcelas.dueña(j.p, r) >= 0 ? L.parcelas.area(r) : 0), 0) / (j.p.w * j.p.h),
     traza: (j, a, b) => { const w = j.p.w, r = [Math.min(a / w | 0, b / w | 0), Math.min(a % w, b % w), Math.max(a / w | 0, b / w | 0), Math.max(a % w, b % w)]; return r; },
     pon: (j, r) => { const cs = new Set(L.parcelas.celdas(j.p, r)); j.e = j.e.filter(q => !L.parcelas.celdas(j.p, q).some(c => cs.has(c))); if (r[0] !== r[2] || r[1] !== r[3]) j.e.push(r); },
     gana: j => { const { p, e } = j; return e.length === p.pis.length && e.every(r => JUEGOS.parcelas.dueña(p, r) >= 0) && e.reduce((s, r) => s + L.parcelas.area(r), 0) === p.w * p.h; },
     pista: j => { const { p, e } = j, m = new Map(); for (const r of e) { const i = JUEGOS.parcelas.dueña(p, r); if (i < 0 || p.sol.get(i).join() !== r.join()) return { foco: L.parcelas.celdas(p, r), txt: i < 0 ? 'Esta parcela no cumple su pista. Quítala y vuelve a mirar el número y la forma.' : 'Esta parcela cumple su pista, pero deja a otra sin sitio. Quítala.', haz: () => j.e = j.e.filter(q => q !== r) }; m.set(i, r); }
       const s = L.parcelas.paso(p, m); return s && { foco: s.nivel === 2 ? s.foco : [p.pis[s.i].c], txt: s.txt, haz: () => JUEGOS.parcelas.pon(j, s.r) }; } },
 
-  gemelos: { nombre: 'Gemelos', c: 'light-dark(#ffd84a,#57470c)', ct: 'light-dark(#221c33,#fff3c4)', limite: L.gemelos.LIMITE, hex: true, regla: 'Toca un objeto que esté repetido.',
-    ayuda: ['Casi todos los objetos son distintos, pero <b>algunos están repetidos</b>.', 'Toca uno de los dos y la pareja desaparece. Encuentra todas para pasar de fase: <b>cada una trae más objetos</b>.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada fallo resta 3 segundos y cada pista, 10.', 'Truco: no busques un objeto concreto. Barre por colores y compara solo los que comparten color.'],
-    abre: (s, n, i) => L.gemelos.genera(n, i), v: 3, nuevo: () => ({ v: 3, f: 0, x: [] }), dim: (p, e) => dimHex(p.fases[e.f]),
-    faltan: j => { const a = j.p.fases[j.e.f].objs; return a.flatMap((v, k) => a.indexOf(v) !== k && !j.e.x.includes(k) ? [[a.indexOf(v), k]] : []); },
-    pinta: j => { const F = j.p.fases[j.e.f]; return F.objs.map((v, k) => `<button data-k="${k}" class="${j.e.x.includes(k) ? 'fuera' : ''} ${j.malo === k ? 'malo' : ''}" style="${hueco(F, k)}"><span>${v}</span></button>`).join(''); },
-    estado: j => { const n = JUEGOS.gemelos.faltan(j).length; return [`${j.e.f + 1}/${L.gemelos.FASES}`, n === 1 ? '1 pareja' : `${n} parejas`]; },
-    toca: (j, k) => { if (j.e.x.includes(k)) return; const p = JUEGOS.gemelos.faltan(j).find(q => q.includes(k)); if (!p) { j.t += 3; j.fallos++; j.malo = k; return 'mal'; } j.e.x.push(...p); if (!JUEGOS.gemelos.faltan(j).length) { if (j.e.f < L.gemelos.FASES - 1) j.e = { v: 3, f: j.e.f + 1, x: [] }; else j.e.fin = true; } },
+  gemelos: { nombre: 'Gemelos', c: 'light-dark(#ffd84a,#57470c)', ct: 'light-dark(#221c33,#fff3c4)', vivo: 'light-dark(#ffd84a,#ffd84a)', limite: L.gemelos.LIMITE, hex: true, regla: 'Toca un objeto que esté repetido.',
+    ayuda: ['Casi todos los objetos son distintos, pero <b>algunos están repetidos</b>.', 'Toca uno de los dos y la pareja desaparece. Encuentra todas para pasar de fase: <b>cada una trae más objetos</b>.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada pista resta 10 segundos.', 'Tienes <b>tres vidas</b>. Con cada fallo pierdes una y cambia el tablero. Si las pierdes todas, vuelves a la fase anterior con tres nuevas.', 'Truco: no busques un objeto concreto. Barre por colores y compara solo los que comparten color.'],
+    abre: (s, n, i) => partida('gemelos', n, i), v: 3, nuevo: () => ({ v: 3, f: 0, x: [] }), dim: (p, e) => dimHex(p.fase(e), 'gemelos'),
+    faltan: j => { const a = j.p.fase(j.e).objs; return a.flatMap((v, k) => a.indexOf(v) !== k && !j.e.x.includes(k) ? [[a.indexOf(v), k]] : []); },
+    pinta: j => { const F = j.p.fase(j.e); return F.objs.map((v, k) => `<button data-k="${k}" class="${j.e.x.includes(k) ? 'fuera' : ''} ${j.malo === k ? 'malo' : ''}" style="${hueco(F, k, 'gemelos')}"><span>${v}</span></button>`).join(''); },
+    estado: j => { const n = JUEGOS.gemelos.faltan(j).length; return [`Fase ${j.e.f + 1}/${L.gemelos.FASES}`, n === 1 ? '1 pareja' : `${n} parejas`]; },
+    toca: (j, k) => { if (j.e.x.includes(k)) return; const p = JUEGOS.gemelos.faltan(j).find(q => q.includes(k)); if (!p) { j.malo = k; return 'mal'; } j.e.x.push(...p); if (!JUEGOS.gemelos.faltan(j).length) { if (j.e.f < L.gemelos.FASES - 1) j.e = { ...j.e, f: j.e.f + 1, x: [] }; else j.e.fin = true; } },
     gana: j => !!j.e.fin,
     pista: j => { const p = JUEGOS.gemelos.faltan(j)[0]; j.t += 10; return { foco: p, txt: 'Aquí tienes una pareja. Toca cualquiera de las dos.' }; } },
 
-  ausente: { nombre: 'Ausente', c: 'light-dark(#73d0f2,#11415a)', ct: 'light-dark(#221c33,#dcf4ff)', limite: L.ausente.LIMITE, hex: true, regla: 'Están todos menos uno. ¿Cuál falta?',
-    ayuda: ['El tablero tiene <b>todos los números del 1 al N, menos uno</b>. Elige abajo el que falta.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada fase trae más números y más opciones.', 'Si fallas pierdes 8 segundos y te enseño dónde estaba. Una pista cuesta 10 y descarta opciones.', 'Truco: no repases el tablero entero. Coge las opciones de una en una y búscalas. Si no quieres saltarte ninguna zona, barre por columnas.'],
-    abre: (s, n, i) => L.ausente.genera(n, i), v: 2, nuevo: () => ({ v: 2, f: 0, x: [] }), dim: (p, e) => dimHex(p.fases[e.f]),
-    pinta: j => { const F = j.p.fases[j.e.f]; return F.nums.map((n, k) => `<div data-k="${k}" class="i${F.tinta[k]}" style="${hueco(F, k)}"><span>${n}</span></div>`).join(''); },
-    estado: j => [`${j.e.f + 1}/${L.ausente.FASES}`, `1 al ${j.p.fases[j.e.f].N}`],
-    opciones: j => j.p.fases[j.e.f].opc.map(n => `<button data-n="${n}" ${j.e.x.includes(n) ? 'disabled' : ''}>${n}</button>`).join(''),
-    toca: (j, n) => { const F = j.p.fases[j.e.f]; if (j.e.x.includes(n)) return; if (n !== F.falta) { j.t += 8; j.fallos++; j.e.x.push(n); j.ayuda = { foco: [F.nums.indexOf(n)], txt: `El ${n} sí está: lo tienes marcado.` }; return 'mal'; }
-      if (j.e.f < L.ausente.FASES - 1) j.e = { v: 2, f: j.e.f + 1, x: [] }; else j.e.fin = true; },
+  ausente: { nombre: 'Ausente', c: 'light-dark(#73d0f2,#11415a)', ct: 'light-dark(#221c33,#dcf4ff)', vivo: 'light-dark(#73d0f2,#73d0f2)', limite: L.ausente.LIMITE, hex: true, regla: 'Están todos menos uno. ¿Cuál falta?',
+    ayuda: ['El tablero tiene <b>todos los números del 1 al N, menos uno</b>. Elige abajo el que falta.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada fase trae más números y más opciones.', 'Tienes <b>tres vidas</b>. Con cada fallo pierdes una y 8 segundos, te enseño dónde estaba ese número y cambia el tablero. Si las pierdes todas, vuelves a la fase anterior con tres nuevas.', 'Una pista cuesta 10 segundos y descarta opciones.', 'Truco: no repases el tablero entero. Coge las opciones de una en una y búscalas. Si no quieres saltarte ninguna zona, barre por columnas.'],
+    abre: (s, n, i) => partida('ausente', n, i), v: 2, nuevo: () => ({ v: 2, f: 0, x: [] }), dim: (p, e) => dimHex(p.fase(e), 'ausente'),
+    pinta: j => { const F = j.p.fase(j.e); return F.nums.map((n, k) => `<div data-k="${k}" class="i${F.tinta[k]} ${j.malo === k ? 'malo' : ''}" style="${hueco(F, k, 'ausente')}"><span>${n}</span></div>`).join(''); },
+    estado: j => [`Fase ${j.e.f + 1}/${L.ausente.FASES}`, `1 al ${j.p.fase(j.e).N}`],
+    opciones: j => j.p.fase(j.e).opc.map(n => `<button data-n="${n}" class="${j.cae && j.mala === n ? 'mala' : ''}" ${j.e.x.includes(n) ? 'disabled' : ''}>${n}</button>`).join(''),
+    toca: (j, n) => { const F = j.p.fase(j.e); if (j.e.x.includes(n)) return; if (n !== F.falta) { j.t += 8; j.malo = F.nums.indexOf(n); j.mala = n; return 'mal'; }
+      if (j.e.f < L.ausente.FASES - 1) j.e = { ...j.e, f: j.e.f + 1, x: [] }; else j.e.fin = true; },
     gana: j => !!j.e.fin,
-    pista: j => { const F = j.p.fases[j.e.f], q = F.opc.filter(n => n !== F.falta && !j.e.x.includes(n)).slice(0, F.opc.length > 4 ? 2 : 1); if (!q.length) return null; j.t += 10; j.e.x.push(...q); return { foco: q.map(n => F.nums.indexOf(n)), txt: q.length > 1 ? `El ${q[0]} y el ${q[1]} sí están: los tienes marcados.` : `El ${q[0]} sí está: lo tienes marcado.` }; } }
+    pista: j => { const F = j.p.fase(j.e), q = F.opc.filter(n => n !== F.falta && !j.e.x.includes(n)).slice(0, F.opc.length > 4 ? 2 : 1); if (!q.length) return null; j.t += 10; j.e.x.push(...q); return { foco: q.map(n => F.nums.indexOf(n)), txt: q.length > 1 ? `El ${q[0]} y el ${q[1]} sí están: los tienes marcados.` : `El ${q[0]} sí está: lo tienes marcado.` }; } }
 };
-const dimHex = F => [1 + (F.w - 1) * .89, F.h + .39];
-const hueco = (F, k) => { const [W, H] = dimHex(F), g = F.pos[k], c = g % F.w, f = g / F.w | 0; return `left:${c * .89 / W * 100}%;top:${(f + (c % 2) * .5) / H * 100}%;width:${100 / W}%;height:${.89 / H * 100}%`; };
+// cada fallo saca otro tablero de la misma fase: sale de otra semilla, siempre la misma para que la partida se pueda retomar
+const partida = (id, n, i) => { const v = {}, de = r => v[r] ||= L[id].genera(n, i + r * 1000003); return { fases: de(0).fases, fase: e => de(e.r || 0).fases[e.f] }; };
+// rejilla de hexágonos, en anchos de hexágono: [paso entre columnas, paso entre filas, alto]
+const REJA = { gemelos: [.793, .916, .866], ausente: [.89, 1, .89] };
+// con el móvil tumbado la rejilla se dibuja traspuesta: mismas fichas y mismos vecinos, filas por columnas
+const tumbado = matchMedia('(orientation:landscape) and (max-height:560px)');
+const dimHex = (F, id) => { const [c, f, a] = REJA[id], d = [1 + (F.w - 1) * c, (F.h - .5) * f + a]; return tumbado.matches ? d.reverse() : d; };
+const hueco = (F, k, id) => { const [pc, pf, a] = REJA[id], g = F.pos[k], c = g % F.w, f = g / F.w | 0, W = 1 + (F.w - 1) * pc, H = (F.h - .5) * pf + a, x = [c * pc / W, 1 / W], y = [(f + (c % 2) * .5) * pf / H, a / H], [h, v] = tumbado.matches ? [y, x] : [x, y]; return `left:${h[0] * 100}%;top:${v[0] * 100}%;width:${h[1] * 100}%;height:${v[1] * 100}%`; };
 
 // ------------------------------------------------------------------ niveles: 30 por juego, diez por dificultad; se sube con tres victorias
 const nivel = id => { const s = S.niv[id] ||= { d: 0, t: [[1, 0], [1, 0], [1, 0]] }; return { n: s.d * 10 + s.t[s.d][0], p: s.t[s.d][1], d: s.d }; };
 const sube = id => { const s = (nivel(id), S.niv[id]), t = s.t[s.d]; if (++t[1] < 3) return false; t[1] = 0; if (t[0] < 10) t[0]++; else if (s.d < 2) s.d++; else { t[1] = 3; return false; } return true; };
 const puntos = p => `<i class="puntos">${[0, 1, 2].map(k => `<u class="${k < p ? 'si' : ''}"></u>`).join('')}</i>`;
+const VIDAS = 3, quedan = e => e.vidas ?? VIDAS;
+const vidas = j => `<i class="vidas" role="img" aria-label="${quedan(j.e)} de ${VIDAS} vidas">${[0, 1, 2].map(k => `<u class="${k < quedan(j.e) ? 'si' : j.cae && k === quedan(j.e) ? 'cae' : ''}">${I.vida}</u>`).join('')}</i>`;
 const elige = (id, n) => { if (JUEGOS[id].limite) return 1 + Math.floor(Math.random() * 1e6); const d = (n - 1) / 10 | 0, w = (n - 1) % 10, g = ORDEN[id][d].slice(w * 10, w * 10 + 10), ult = S.curso['u:' + id], o = g.filter(i => !S.res[`p:${id}:${d}:${i}`] && i !== ult), q = o.length ? o : g.filter(i => i !== ult); return S.curso['u:' + id] = q[Math.random() * q.length | 0]; };
 
 // ------------------------------------------------------------------ dibujo
 const pinta = () => { const j = J, g = JUEGOS[j.id], t = $('tablero'), act = t.contains(document.activeElement) ? document.activeElement.dataset.k : null, [w, h] = g.dim(j.p, j.e);
-  t.className = 't-' + j.id + (g.hex ? ' hex' : '') + (j.parado ? ' tapado' : ''); $('juego').classList.toggle('rapido', !!g.limite); $('inicio').hidden = !j.parado;
+  t.className = 't-' + j.id + (g.hex ? ' hex' : '') + (j.parado ? ' tapado' : '') + (j.cae ? ' fallo' : ''); $('juego').classList.toggle('rapido', !!g.limite); $('inicio').hidden = !j.parado;
   $('opciones').hidden = !g.opciones; if (g.opciones) { $('opciones').className = j.parado ? 'tapado' : ''; $('opciones').innerHTML = g.opciones(j); }
-  $('fase').innerHTML = (g.estado ? g.estado(j) : [j.hoy ? 'Reto de hoy' : `Nivel ${j.n}`]).map(x => `<b>${x}</b>`).join('');
+  $('fase').innerHTML = (g.estado ? g.estado(j) : [j.hoy ? 'Reto de hoy' : `Nivel ${j.n}`]).map(x => `<b>${x}</b>`).join('') + (g.estado ? vidas(j) : j.hoy ? '' : puntos(j.fin && j.subio ? 3 : nivel(j.id).p)); reloj();
+  const apl = !g.limite && !!j.ayuda?.haz; $('pista').innerHTML = apl ? I.hecho + '<span>Aplicar</span>' : I.pista + '<span>Pista</span>'; $('pista').classList.toggle('lista', apl);
   t.style.setProperty('--w', w); t.style.setProperty('--h', h); t.innerHTML = g.pinta(j);
   if (j.id === 'tango') t.style.overflow = 'visible', t.querySelectorAll('button').forEach((b, k) => { for (const [a, c] of [['h', j.p.h], ['v', j.p.v]]) if (c[k]) b.insertAdjacentHTML('beforeend', `<em class="${a}">${c[k] === 1 ? '=' : '×'}</em>`); }); else t.style.overflow = '';
   anima(j, t);
   const q = k => t.querySelector(`[data-k="${k}"]`); if (j.ayuda) { j.ayuda.foco?.forEach(k => q(k)?.classList.add('foco')); j.ayuda.meta?.forEach(k => j.id !== 'fusion' && q(k)?.classList.add('meta')); }
   if (act !== null) q(act)?.focus?.({ preventScroll: true });
-  $('deshacer').disabled = !j.hist.length || j.fin; $('deshacer').hidden = !!g.limite; $('pista').disabled = j.fin || j.parado;
+  $('deshacer').disabled = !j.hist.length || j.fin; $('deshacer').hidden = !!g.limite; $('pista').disabled = j.fin || j.parado; $('reini').disabled = j.fin || j.parado || (!g.limite && !j.hist.length);
   const atasco = j.id === 'fusion' && !j.fin && !L.fusion.jugadas(j.e, j.p.w).length;
-  $('voz').className = j.ayuda || atasco ? 'habla' : ''; $('txt').textContent = j.ayuda ? j.ayuda.txt : atasco ? 'No quedan uniones posibles. Deshaz y prueba otro orden, o pide una pista.' : j.fin || j.hist.length ? '' : g.regla; $('aplica').hidden = !j.ayuda || !j.ayuda.haz; j.nace = j.malo = -1; };
+  $('voz').className = j.ayuda || atasco ? 'habla' : ''; $('txt').textContent = j.ayuda ? j.ayuda.txt : atasco ? 'No quedan uniones posibles. Deshaz y prueba otro orden, o pide una pista.' : j.fin || j.hist.length ? '' : g.regla; j.nace = j.malo = -1; };
 // marca lo que ha cambiado desde el último dibujo para animar solo eso
 const firma = el => el.tagName + el.getAttribute('style') + el.innerHTML + /fuera/.test(el.className);
 const anima = (j, t) => { const els = [...t.querySelectorAll('[data-k],.par')], ya = new Set(els.map(firma));
   if (j.entra && !j.parado) { j.entra = false; t.classList.add('entra'); els.forEach((e, i) => e.style.setProperty('--d', Math.round(i / els.length * 260) + 'ms')); }
   else if (j.fin && !j.visto) { j.visto = true; t.classList.add('gana'); els.forEach((e, i) => e.style.setProperty('--d', Math.round(i / els.length * 320) + 'ms')); }
   else if (j.antes) els.forEach(e => { if (!j.antes.has(firma(e))) e.classList.add('nuevo'); });
+  if (j.id === 'reinas' && j.toque >= 0) { const n = j.p.n, [f, c] = [j.toque / n | 0, j.toque % n]; t.querySelectorAll('.nuevo.auto').forEach(e => { const k = +e.dataset.k; e.style.setProperty('--d', Math.max(Math.abs((k / n | 0) - f), Math.abs(k % n - c)) * 32 + 'ms'); }); j.toque = -1; }
+  if (j.id === 'tango') { const l = JUEGOS.tango.llenas(j), cl = l.map(x => x.c.join()); if (j.llenas && !j.fin) l.forEach((x, i) => { if (!j.llenas.includes(cl[i])) x.c.forEach((k, m) => { const e = t.querySelector(`[data-k="${k}"]`); e.classList.add('linea'); e.style.setProperty('--d', m * 40 + 'ms'); }); }); j.llenas = cl; }
   j.antes = ya; };
 const copia = e => JSON.parse(JSON.stringify(e));
 const mueve = f => { if (!J || J.fin) return; const a = copia(J.e); f(); if (JSON.stringify(a) !== JSON.stringify(J.e)) { J.hist.push(a); J.ayuda = null; } tras(); };
 const salva = () => { const j = J; if (j.quieto) return; S.curso[j.clave] = { e: j.e, i: j.i, n: j.n, t: Math.round(j.t), p: j.pistas, m: j.fallos, h: j.hist.slice(-60) }; guarda(); };
-const tras = () => { const j = J; if (!j.fin && JUEGOS[j.id].gana(j)) { j.fin = true; j.ayuda = null; delete S.curso[j.clave]; funde({ [j.marca]: [Math.round(j.t), j.pistas + j.fallos] }); if (!j.hoy) { j.suma = !!JUEGOS[j.id].limite || j.pistas <= 3; j.subio = j.suma && sube(j.id); } guarda(); sincroniza(); pinta(); setTimeout(() => J === j && fin(), 900); return; }
+const tras = () => { const j = J; if (!j.fin && JUEGOS[j.id].gana(j)) { j.fin = true; j.ayuda = null; delete S.curso[j.clave]; j.previa = S.res[j.marca]; funde({ [j.marca]: [Math.round(j.t), j.pistas + j.fallos] }); if (!j.hoy) { j.suma = !!JUEGOS[j.id].limite || j.pistas <= 3; j.subio = j.suma && sube(j.id); } guarda(); sincroniza(); pinta(); fiesta(); setTimeout(() => J === j && fin(), 900); return; }
   salva(); pinta(); };
 
 // ------------------------------------------------------------------ entrada táctil
 let ges = null; const tab = $('tablero');
 tab.addEventListener('pointerdown', e => { if (!J || J.fin || J.parado || ges || e.button) return; const k = casilla(e); if (k < 0) return; if (JUEGOS[J.id].opciones) return; if (JUEGOS[J.id].limite) return rapida(k); ges = { id: e.pointerId, k, u: k, x: e.clientX, y: e.clientY, mov: false, ini: copia(J.e) }; try { tab.setPointerCapture(e.pointerId); } catch { }
   if (J.id === 'parcelas') traza(k, k); });
-const rapida = k => { const j = J, f = j.e.f; if (j.quieto) return; j.ayuda = null; if (JUEGOS[j.id].toca(j, k) === 'mal') setTimeout(() => tab.querySelector('.malo')?.classList.remove('malo'), 400);
+// fallo: se pierde una vida y cambia el tablero; sin vidas se retrocede una fase y se recuperan las tres
+const falla = () => { const j = J, e = j.e, v = quedan(e) - 1, atras = v === 0, f = atras ? Math.max(0, e.f - 1) : e.f, bajo = j.malo >= 0 && parseFloat(tab.querySelector(`[data-k="${j.malo}"]`).style.top) > 45;
+  j.fallos++; e.vidas = v; j.quieto = j.cae = true; reloj(); pinta();
+  const a = $('aviso'); a.textContent = !atras ? 'Fallo. Cambia el tablero' : f < e.f ? `Sin vidas. Vuelves a la fase ${f + 1}` : 'Sin vidas. Repites la fase 1'; a.className = bajo ? 'arriba' : ''; a.hidden = false;
+  setTimeout(() => { if (J !== j) return; a.hidden = true; j.quieto = j.cae = false; if (j.fin) return; j.e = { v: e.v, f, x: [], r: (e.r || 0) + 1, vidas: atras ? VIDAS : v }; j.antes = null; j.entra = true; reloj(); tras(); }, 1200); };
+const rapida = k => { const j = J, f = j.e.f; if (j.quieto) return; j.ayuda = null; if (JUEGOS[j.id].toca(j, k) === 'mal') return falla();
   if (j.e.f === f) { reloj(); return tras(); }
   j.quieto = true; j.antes = null; const b = JUEGOS[j.id].opciones ? $('opciones').querySelector(`[data-n="${k}"]`) : tab.querySelector(`[data-k="${k}"]`); b?.classList.add('bien'); tab.classList.add('sale'); // fase superada: el tablero se recoge y entra el siguiente
   setTimeout(() => { j.quieto = false; j.entra = true; if (J === j && !j.fin) { reloj(); tras(); } }, 300); };
@@ -172,41 +195,63 @@ const abre = (id, modo, repite) => { const g = JUEGOS[id], hoy = modo === 'hoy',
   if (!hoy) i = c ? c.i : elige(id, n);
   const p = g.abre(PUZLES[id]?.[d][i], n, i), marca = hoy ? clave : g.limite ? `n:${id}:${n}` : `p:${id}:${d}:${i}`;
   J = { id, n, d, i, clave, marca, hoy, p, e: c ? c.e : g.nuevo(p), hist: c?.h || [], t: c?.t || 0, pistas: c?.p || 0, fallos: c?.m || 0, sel: -1, nace: -1, malo: -1, fin: false, ayuda: null, parado: !!g.limite, entra: true };
-  const s = document.documentElement.style; s.setProperty('--c', g.c); s.setProperty('--ct', g.ct);
+  const s = document.documentElement.style; s.setProperty('--c', g.c); s.setProperty('--ct', g.ct); s.setProperty('--v', g.vivo); s.setProperty('--vt', id === 'tango' ? 'light-dark(#fff,#221c33)' : '#221c33'); $('juego').classList.remove('ganado'); $('fiesta').innerHTML = ''; $('aviso').hidden = true;
   $('hub').hidden = true; $('juego').hidden = false; barra(); reloj(); pinta(); if (!hoy) salva();
   if (hoy && S.res[clave] && !c && !repite) { J.fin = J.visto = true; J.parado = false; J.t = S.res[clave][0]; reloj(); pinta(); hoja(`<h2>Reto de hoy hecho</h2><p>${g.nombre}, en ${crono(J.t)}.</p><button class="pri" data-a="nivel">Jugar en mi nivel</button><button data-a="repite">Repetir el reto</button><button data-a="hub">Volver al inicio</button>`); }
   else if (!S.visto[id]) { S.visto[id] = 1; guarda(); ayuda(); } };
-const reloj = () => { const m = JUEGOS[J.id].limite; $('reloj').textContent = crono(m && !J.fin ? Math.max(0, Math.ceil(m - J.t)) : J.t); $('pildora').classList.toggle('prisa', !!m && !J.fin && m - J.t < 20); $('resta').style.width = m && !J.fin ? Math.max(0, 1 - J.t / m) * 100 + '%' : 0; };
+const reloj = () => { const m = JUEGOS[J.id].limite; $('reloj').textContent = crono(m && !J.fin ? Math.max(0, Math.ceil(m - J.t)) : J.t); $('pildora').classList.toggle('prisa', !!m && !J.fin && m - J.t < 20); $('resta').style.transform = `scaleX(${m ? J.fin ? 0 : Math.max(0, 1 - J.t / m) : JUEGOS[J.id].avance(J)})`; };
 let ult = performance.now(); setInterval(() => { const a = performance.now(), d = (a - ult) / 1000; ult = a; if (J && !J.fin && !J.parado && !$('juego').hidden && !document.hidden && !$('hoja').open && d < 3) { J.t += d; reloj(); const m = JUEGOS[J.id].limite; if (m && J.t >= m) agotado(); } }, 250);
 const agotado = () => { const j = J, f = j.e.f + 1; j.fin = true; j.ayuda = null; delete S.curso[j.clave]; guarda(); pinta(); hoja(`<h2>Se acabó el tiempo</h2><p>Has llegado a la fase ${f} de 5, con ${j.fallos} ${j.fallos === 1 ? 'fallo' : 'fallos'}.${j.hoy ? '' : ` Sigues en el nivel ${j.n}.`}</p><button class="pri" data-a="${j.hoy ? 'repite' : 'otro'}">Intentarlo de nuevo</button><button data-a="hub">Volver al inicio</button>`); };
 $('empieza').onclick = () => { J.parado = false; ult = performance.now(); pinta(); };
-$('deshacer').onclick = () => { if (J.hist.length) { J.e = J.hist.pop(); J.ayuda = null; J.sel = -1; tras(); } };
-$('pista').onclick = () => { if (J.ayuda) return J.ayuda.haz && aplica(); const s = JUEGOS[J.id].pista(J); if (!s) { $('voz').className = 'habla'; $('txt').textContent = JUEGOS[J.id].limite ? '' : 'No encuentro una deducción clara desde aquí. Deshaz el último paso y vuelve a pedirla.'; return; } J.pistas++; J.sel = -1; J.ayuda = s; JUEGOS[J.id].limite ? (reloj(), tras()) : pinta(); };
+// reiniciar: en los juegos de lógica vacía el tablero y pone el tiempo a cero, y «Deshacer» lo recupera todo; las pistas usadas siguen contando. En los de tiempo empieza otra vez desde la fase 1
+const reinicia = () => { const j = J; if (!j || $('reini').disabled) return; if (!quieto.matches) $('reini').firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 450, easing: 'cubic-bezier(.3,.9,.3,1)' });
+  if (JUEGOS[j.id].limite) { delete S.curso[j.clave]; j.hoy ? abre(j.id, 'hoy', true) : abre(j.id, 'otro'); return $('empieza').onclick(); }
+  const t = j.t; j.t = 0; j.sel = -1; mueve(() => j.e = JUEGOS[j.id].nuevo(j.p)); j.vuelta = { n: j.hist.length, t }; salva(); };
+$('reini').onclick = reinicia;
+$('deshacer').onclick = () => { if (J.hist.length) { if (J.vuelta?.n === J.hist.length) { J.t += J.vuelta.t; J.vuelta = null; } J.e = J.hist.pop(); J.ayuda = null; J.sel = -1; tras(); } };
+$('pista').onclick = () => { if (J.quieto) return; if (J.ayuda) return J.ayuda.haz && aplica(); const s = JUEGOS[J.id].pista(J); if (!s) { $('voz').className = 'habla'; $('txt').textContent = JUEGOS[J.id].limite ? '' : 'No encuentro una deducción clara desde aquí. Deshaz el último paso y vuelve a pedirla.'; return; } J.pistas++; J.sel = -1; J.ayuda = s; JUEGOS[J.id].limite ? (reloj(), tras()) : pinta(); };
 const aplica = () => { const s = J.ayuda; if (!s) return; if (s.sinHist) { s.haz(); J.ayuda = null; tras(); } else mueve(s.haz); };
-$('aplica').onclick = aplica;
 
 // ------------------------------------------------------------------ hojas
-const hoja = (h, tipo = '') => { $('hojac').innerHTML = h; $('hoja').className = tipo; if (!$('hoja').open) $('hoja').showModal(); };
+const hoja = (h, tipo = '') => { $('hojac').innerHTML = (tipo === 'fin' ? '' : '<i class="asa"></i>') + h.replace('<h2>', '<h2 tabindex="-1" autofocus>'); $('hoja').className = tipo; $('hoja').style.translate = ''; if (!$('hoja').open) $('hoja').showModal(); };
 const ACC = {
   hub: () => ir(''), nivel: () => ir(J.id), otro: () => abre(J.id, 'otro'), hoy: () => ir(J.id + '-hoy'), ayuda: () => ayuda(),
   repite: () => { delete S.curso[J.clave]; J.hoy ? abre(J.id, 'hoy', true) : abre(J.id, 'otro'); },
-  limpia: () => mueve(() => { J.e = JUEGOS[J.id].nuevo(J.p); J.sel = -1; }), luz: () => { cambiaLuz(); pausa(); }
+  luz: () => cambiaLuz()
 };
-$('hoja').onclick = e => { const b = e.target.closest('button'); if (e.target === $('hoja') && $('hoja').className !== 'fin') return $('hoja').close(); if (!b) return; const { a, d, ir: x } = b.dataset; $('hoja').close(); if (d) { nivel(J.id); S.niv[J.id].d = +d; guarda(); J.hoy ? ir(J.id) : abre(J.id); } else if (x) ir(x); else ACC[a]?.(); };
+$('hoja').onclick = e => { const b = e.target.closest('button'); if (e.target === $('hoja') && $('hoja').className !== 'fin') return $('hoja').close(); if (!b) return; const { a, d, ir: x } = b.dataset; if (a === 'luz') { cambiaLuz(); return b.setAttribute('aria-checked', oscuro()); } $('hoja').close(); if (d) { nivel(J.id); S.niv[J.id].d = +d; guarda(); J.hoy ? ir(J.id) : abre(J.id); } else if (x) ir(x); else ACC[a]?.(); };
+{ const h = $('hoja'); let y0 = null, id;
+  h.addEventListener('pointerdown', e => { if (h.classList.contains('fin') || !e.target.closest('.asa,h2')) return; y0 = e.clientY; id = e.pointerId; h.setPointerCapture(id); h.style.transition = 'none'; });
+  h.addEventListener('pointermove', e => { if (y0 !== null && e.pointerId === id) h.style.translate = `0 ${Math.max(0, e.clientY - y0)}px`; });
+  const suelta = e => { if (y0 === null || e.pointerId !== id) return; const d = e.clientY - y0; y0 = null; h.style.transition = ''; h.style.translate = ''; if (d > 80 && e.type === 'pointerup') h.close(); };
+  h.addEventListener('pointerup', suelta); h.addEventListener('pointercancel', suelta); }
 $('hoja').addEventListener('close', () => { ult = performance.now(); });
 $('hoja').onchange = e => { if (e.target.id === 'auto') { S.auto = e.target.checked; guarda(); pinta(); } };
 const ayuda = () => hoja(`<h2>${JUEGOS[J.id].nombre}</h2><ul>${JUEGOS[J.id].ayuda.map(x => `<li>${x}</li>`).join('')}</ul>${J.id === 'reinas' ? `<label><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}>Tachar solo lo que ataca cada reina</label>` : ''}<button class="pri">Entendido</button>`);
-const senda = q => `<div class="senda" role="img" aria-label="Nivel ${q.n} de 30">${Array.from({ length: 30 }, (_, k) => `<u class="${k + 1 < q.n ? 'si' : k + 1 === q.n ? 'aqui' : ''}"></u>`).join('')}</div>`;
-const pausa = () => { const j = J, g = JUEGOS[j.id], q = nivel(j.id); hoja(`<h2>${g.nombre}</h2>${j.hoy ? `<p>Reto de hoy, ${NIV[j.d].toLowerCase()}.</p>` : `<div class="nv"><b>Nivel ${q.n}</b>${puntos(q.p)}</div>${senda(q)}<p>Gana tres partidas para subir${g.limite ? '' : ', con tres pistas como mucho en cada una'}.</p>`}
-<button class="pri">Seguir jugando</button>
-${j.hoy ? '<button data-a="nivel">Jugar en mi nivel</button>' : `<div class="tres" role="group" aria-label="Dificultad">${NIV.map((n, k) => `<button data-d="${k}" aria-pressed="${k === q.d}">${n}<small>Nivel ${k * 10 + S.niv[j.id].t[k][0]}</small></button>`).join('')}</div>`}
-<div class="dos">${g.limite ? `<button data-a="repite">Reiniciar</button>` : `<button data-a="limpia">Vaciar tablero</button>`}${j.hoy ? '<button data-a="ayuda">Cómo se juega</button>' : '<button data-a="otro">Otro tablero</button>'}</div>
-<div class="dos">${j.hoy ? '' : '<button data-a="ayuda">Cómo se juega</button>'}<button data-a="luz">${oscuro() ? 'Modo día' : 'Modo noche'}</button></div><button data-a="hub">Salir</button>`, 'pausa'); };
+// el tramo de diez niveles en el que estás, con el actual marcado
+const camino = q => { const b = (q.n - 1) / 10 | 0; return `<div class="nv"><b>Nivel ${q.n}</b>${puntos(q.p)}</div><div class="camino" role="img" aria-label="Nivel ${q.n} de 30">${Array.from({ length: 10 }, (_, k) => { const n = b * 10 + k + 1; return `<u class="${n < q.n ? 'si' : n === q.n ? 'aqui' : ''}">${n}</u>`; }).join('')}</div>`; };
+const faltan = q => q.n === 30 && q.p === 3 ? 'Has completado los treinta niveles.' : `${3 - q.p === 1 ? 'Te falta una victoria' : `Te faltan ${['', '', 'dos', 'tres'][3 - q.p]} victorias`} para ${q.n === 30 ? 'completarlo' : `el nivel ${q.n + 1}`}.`;
+const fila = (a, icono, txt, x = '') => `<button data-a="${a}" ${x}>${icono}<span>${txt}</span></button>`;
+const pausa = () => { const j = J, g = JUEGOS[j.id], q = nivel(j.id); hoja(`<h2>${g.nombre}</h2>${j.hoy ? `<p>Reto de hoy, dificultad ${NIV[j.d].toLowerCase()}.</p>` : `<div class="tramos" role="group" aria-label="Dificultad">${NIV.map((n, k) => `<button data-d="${k}" aria-pressed="${k === q.d}">${n}</button>`).join('')}</div>${camino(q)}<p>${faltan(q)}${g.limite ? '' : ' Solo cuentan las partidas con tres pistas o menos.'}</p>`}
+<div class="filas">${j.hoy ? fila('nivel', I.otro, 'Jugar en mi nivel') : fila('otro', I.otro, 'Otro tablero')}${fila('ayuda', I.ayuda, 'Cómo se juega')}${fila('luz', I.noche, 'Modo noche', `role="switch" aria-checked="${oscuro()}"`)}</div>
+<div class="dos"><button data-a="hub">Salir</button><button class="pri">Seguir jugando</button></div>`, 'pausa' + (g.limite ? ' tapa' : '')); };
 $('pausa').onclick = pausa;
-const fin = () => { const g = JUEGOS[J.id], sig = Object.keys(JUEGOS).find(i => !S.res[`d:${i}:${fecha()}`]), q = J.hoy ? null : nivel(J.id), m = S.res[J.marca], lim = !!g.limite, n = lim ? J.fallos : J.pistas;
-  const tres = J.hoy ? [racha(), racha() === 1 ? 'día de racha' : 'días de racha'] : [crono(m[0]), lim ? 'mejor en este nivel' : 'mejor en este tablero'];
-  hoja(`<h2>${J.subio ? `¡Subes al nivel ${q.n}!` : n + J.pistas ? '¡Conseguido!' : lim ? '¡Sin un solo fallo!' : '¡Resuelto sin pistas!'}</h2><div class="cifras"><div><b>${crono(J.t)}</b>tiempo</div><div><b>${n}</b>${lim ? (n === 1 ? 'fallo' : 'fallos') : n === 1 ? 'pista' : 'pistas'}</div><div><b>${tres[0]}</b>${tres[1]}</div></div>
-${J.hoy ? (sig ? `<button class="pri" data-ir="${sig}-hoy">Siguiente reto: ${JUEGOS[sig].nombre}</button>` : '<p>Has completado todos los retos de hoy.</p>') + '<button data-a="nivel">Jugar en mi nivel</button>' : `<div class="nv"><b>Nivel ${q.n}</b>${puntos(q.p)}</div>${senda(q)}${J.suma ? '' : '<p>Con más de tres pistas, la partida no suma. ¡A por la siguiente!</p>'}<button class="pri" data-a="otro">Siguiente partida</button>`}<button data-a="hub">Volver al inicio</button>`, 'fin'); };
+const fin = () => { const g = JUEGOS[J.id], sig = Object.keys(JUEGOS).find(i => !S.res[`d:${i}:${fecha()}`]), q = J.hoy ? null : nivel(J.id), m = J.previa, lim = !!g.limite, n = lim ? J.fallos : J.pistas;
+  const tres = J.hoy ? [racha(), racha() === 1 ? 'día de racha' : 'días de racha'] : lim && J.pistas ? [J.pistas, J.pistas === 1 ? 'pista' : 'pistas'] : m && [crono(m[0]), lim ? 'antes, en este nivel' : 'la vez anterior'];
+  hoja(`<h2>${J.subio ? `¡Subes al nivel ${q.n}!` : n + J.pistas ? '¡Conseguido!' : lim ? '¡Sin un solo fallo!' : '¡Resuelto sin pistas!'}</h2><div class="cifras"><div><b>${crono(J.t)}</b>tiempo</div><div><b>${n}</b>${lim ? (n === 1 ? 'fallo' : 'fallos') : n === 1 ? 'pista' : 'pistas'}</div>${tres ? `<div><b>${tres[0]}</b>${tres[1]}</div>` : ''}</div>
+${J.hoy ? (sig ? '' : '<p>Has completado todos los retos de hoy.</p>') : `${camino(q)}<p>${J.suma ? faltan(q) : 'Con más de tres pistas, la partida no cuenta para subir.'}</p>`}
+<div class="dos"><button data-a="hub">Inicio</button>${J.hoy ? sig ? `<button class="pri" data-ir="${sig}-hoy">Reto de ${JUEGOS[sig].nombre}</button>` : '<button class="pri" data-a="nivel">Jugar en mi nivel</button>' : '<button class="pri" data-a="otro">Siguiente partida</button>'}</div>`, 'fin');
+  coloca(); $('juego').classList.add('ganado'); };
+// el tablero resuelto se queda a la vista, centrado en el hueco que deja la hoja: encima de ella o, tumbado, a su izquierda
+const coloca = () => { const m = $('marco').getBoundingClientRect(), t = $('tablero'), h = $('hoja'), e = getComputedStyle($('juego')), s = $('juego').style, l = tumbado.matches, B = document.body, ini = l ? parseFloat(e.paddingLeft) : parseFloat(e.paddingTop) - 54,
+  hueco = (l ? B.offsetWidth - h.offsetWidth : B.offsetHeight - h.offsetHeight) - 14 - ini, z = Math.max(.35, Math.min(1, hueco / (l ? t.offsetWidth : t.offsetHeight))), d = Math.round(ini + hueco / 2 - (l ? m.left + m.width / 2 : m.top + m.height / 2)) + 'px';
+  s.setProperty('--mengua', z); s.setProperty('--corre', l ? d : '0px'); s.setProperty('--sube', l ? '0px' : d); };
+tumbado.addEventListener('change', () => { if (!J) return; J.antes = null; pinta(); if ($('hoja').open && $('hoja').className === 'fin') coloca(); });
+// una sola celebración, con las piezas del propio juego
+const FIESTA = { reinas: k => `<i style="color:${ZONA[k % 8]}">${I.corona}</i>`, tango: k => k % 2 ? I.sol : I.luna, fusion: k => `<i class="ficha" style="background:${['#ffc480', '#ff8c42', '#cf3f3f', '#6b2bf0'][k % 4]}"></i>`, parcelas: k => `<i class="ficha" style="background:${CAMPO[k % 10]};aspect-ratio:${[1, 2, .5][k % 3]}"></i>`, gemelos: (k, j) => { const o = j.p.fases[k % j.p.fases.length].objs; return `<b>${o[k * 7 % o.length]}</b>`; }, ausente: k => `<b class="i${k % 6}">${k % 9 + 1}</b>` };
+const fiesta = () => { if (quieto.matches || document.hidden) return; const j = J, t = $('tablero').getBoundingClientRect(), f = $('fiesta'); f.innerHTML = Array.from({ length: 26 }, (_, k) => `<span>${FIESTA[j.id](k, j)}</span>`).join('');
+  [...f.children].forEach((e, k) => { const a = k / 26 * 6.283 + Math.random() * .3, r = t.width * (.35 + Math.random() * .4), x = Math.cos(a) * r, y = Math.sin(a) * r * .9 - 70, g = (Math.random() - .5) * 420, o = `translate(${t.left + t.width / 2 - 13}px,${t.top + t.height / 2 - 13}px)`;
+    e.animate([{ transform: `${o} scale(.2)`, opacity: 0 }, { transform: `${o} translate(${x * .8}px,${y * .9}px) rotate(${g * .5}deg) scale(1)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.4,0,.8,.6)' }, { transform: `${o} translate(${x * 1.25}px,${y + 420}px) rotate(${g}deg) scale(.8)`, opacity: 0 }], { duration: 1500 + Math.random() * 500, delay: 180 + Math.random() * 90, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' }).finished.then(() => e.remove(), () => { }); }); };
 
 // ------------------------------------------------------------------ inicio
 const pieza = (x, y, t, f, a = 0) => `<g transform="translate(${x} ${y})"><rect y="3" width="27" height="27" rx="6" fill="#0003"/><rect width="27" height="27" rx="6" fill="${f}"/><text x="13.500" y="19" text-anchor="middle" font-size="14" font-weight="700" fill="${a ? '#fff' : '#221c33'}" font-family="ui-rounded,Fredoka,sans-serif">${t}</text></g>`;
@@ -220,12 +265,12 @@ const arte = {
   ausente: () => [7, 2, 5, 9, 4, 0, 1, 8, 3].map((n, k) => { const c = k % 3, f = k / 3 | 0, x = c * 33 + 17, y = f * 36 + (c % 2) * 18 + 6, d = `M${x - 19} ${y}l9.500-16.500h19l9.500 16.500l-9.500 16.500h-19z`; return n ? `<path d="${d}" fill="light-dark(#fff,#d3cee6)" stroke="light-dark(#fff,#d3cee6)" stroke-width="2" stroke-linejoin="round"/><text x="${x}" y="${y + 8}" font-size="23" font-weight="700" text-anchor="middle" fill="${['#1f6fe0', '#d6275a', '#0b8f5a'][k % 3]}" font-family="ui-rounded,Fredoka,sans-serif">${n}</text>` : `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.500" stroke-dasharray="5 5" stroke-linejoin="round"/><text x="${x}" y="${y + 8}" font-size="23" font-weight="700" text-anchor="middle" fill="currentColor" font-family="ui-rounded,Fredoka,sans-serif">?</text>`; }).join('')
 };
 const hub = () => { const f = fecha(), nv = reto(f).nv, hechos = Object.keys(JUEGOS).filter(i => S.res[`d:${i}:${f}`]).length, r = racha(); $('juego').hidden = true; $('hub').hidden = false;
-  const dia = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }); barra(); $('racha').innerHTML = `${dia}<br>${r > 1 ? `${r} días de racha` : hechos ? `${hechos} de ${Object.keys(JUEGOS).length} hechos` : `${Object.keys(JUEGOS).length} retos nuevos`}`;
-  $('bandas').innerHTML = Object.entries(JUEGOS).map(([id, g]) => { const v = S.res[`d:${id}:${f}`], q = nivel(id); return `<div class="banda ${id}"><button data-ir="${id}" aria-label="${g.nombre}, nivel ${q.n}"></button><svg viewBox="-2 -2 104 104" aria-hidden="true">${arte[id]()}</svg><b>${g.nombre}</b><span>Nivel ${q.n}${puntos(q.p)}</span><button class="reto" data-ir="${id}-hoy">${v ? I.hecho + crono(v[0]) : 'Reto de hoy'}</button></div>`; }).join(''); };
+  barra(); $('racha').textContent = `${r > 1 ? `${r} días de racha` : hechos ? `${hechos} de ${Object.keys(JUEGOS).length} hechos` : `${Object.keys(JUEGOS).length} retos nuevos`}`;
+  $('bandas').innerHTML = Object.entries(JUEGOS).map(([id, g]) => { const v = S.res[`d:${id}:${f}`], q = nivel(id); const c = S.curso['c:' + id], media = c && c.n === q.n && (g.limite ? c.t > 3 : c.h?.length); return `<div class="banda ${id}"><button data-ir="${id}" aria-label="${g.nombre}, nivel ${q.n}"></button><svg viewBox="-2 -2 104 104" aria-hidden="true">${arte[id]()}</svg><b>${g.nombre}</b><span>Nivel ${q.n}${puntos(q.p)}${media ? '<em>a medias</em>' : ''}</span><button class="reto" data-ir="${id}-hoy">${v ? I.hecho + crono(v[0]) : 'Reto de hoy'}</button></div>`; }).join(''); };
 $('bandas').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); };
 const ir = h => { if (location.hash.slice(1) === h) return ruta(); location.hash = h; };
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
-const cambia = f => { if (document.startViewTransition && !quieto.matches && !document.hidden) return document.startViewTransition(f).finished; f(); return Promise.resolve(); };
+const cambia = f => { if (document.startViewTransition && !quieto.matches && !document.hidden) { const t = document.startViewTransition(f); t.ready.catch(() => { }); return t.finished; } f(); return Promise.resolve(); };
 const banda = id => id && document.querySelector('.banda.' + id);
 const ruta = () => { const [id, m] = location.hash.slice(1).split('-'), nuevo = JUEGOS[id] ? id : '', viejo = J?.id; if ($('hoja').open) $('hoja').close();
   const va = () => { document.querySelectorAll('.banda').forEach(b => b.style.viewTransitionName = ''); if (nuevo) abre(nuevo, m); else { J = null; hub(); const b = banda(viejo); if (b) b.style.viewTransitionName = 'escena'; } };
@@ -233,7 +278,7 @@ const ruta = () => { const [id, m] = location.hash.slice(1).split('-'), nuevo = 
   cambia(va).then(() => { const x = banda(viejo); if (x) x.style.viewTransitionName = ''; }, () => { }); };
 addEventListener('hashchange', ruta);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (J && !J.fin && !J.parado) { salva(); if (JUEGOS[J.id].limite) { J.parado = true; pinta(); } } } else { if (!$('hub').hidden) hub(); sincroniza(); } });
-$('pausa').innerHTML = I.pausa; $('deshacer').innerHTML = I.deshacer; $('pista').innerHTML = I.pista;
+$('pausa').innerHTML = I.pausa; $('reini').innerHTML = I.reinicio; $('deshacer').innerHTML = I.deshacer + '<span>Deshacer</span>';
 
 // noche: sigue al sistema hasta que se toca el botón
 const oscuro = () => getComputedStyle(document.documentElement).getPropertyValue('color-scheme').trim() === 'dark' || (!S.modo && !document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme:dark)').matches);
