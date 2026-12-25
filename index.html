@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Recreo</title>
+<meta name="claude:search" content="Hub de juegos de lógica y atención en español para el móvil: Reinas, Sol y luna, Fusión, Parcelas, Gemelos y Ausente. Cada uno tiene un reto diario, práctica en tres niveles y pistas que explican la deducción. Bandas de color con tableros ilustrados. Parecido a Queens, Tango, Sumbreak y Patches o Shikaku.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Recreo"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ff9db1"><link rel="apple-touch-icon" href="icono.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css"></head><body>
+<main id="hub"><header><h1>Recreo</h1><p id="racha"></p><button id="luz" class="ico"></button></header><nav id="bandas" aria-label="Juegos"></nav></main>
+<main id="juego" hidden>
+  <header><button id="volver" class="ico" aria-label="Volver al inicio"></button><h1 id="nombre"></h1><output id="reloj">0:00</output><button id="ayuda" class="ico" aria-label="Cómo se juega"></button></header>
+  <div id="modos" role="group" aria-label="Partida"></div>
+  <div id="fase" hidden></div>
+  <div id="marco"><div id="tablero"></div><div id="inicio" hidden><button id="empieza">Empezar</button></div></div>
+  <div id="opciones" hidden role="group" aria-label="Opciones"></div>
+  <div id="voz" aria-live="polite"><p id="txt"></p><button id="aplica" hidden>Aplicar</button></div>
+  <footer><button id="deshacer"></button><button id="reiniciar"></button><button id="pista"></button></footer>
+</main>
+<dialog id="hoja"><div id="hojac"></div></dialog>
+<script src="logica.js"></script><script src="puzles.js"></script><script src="app.js"></script>
+</body></html>
