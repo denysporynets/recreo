@@ -2,27 +2,31 @@
  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--tinta:#221c33;--mal:#d3123c;--foco:light-dark(#6b2bf0,#7c4df2)}
 :root[data-modo=dia]{color-scheme:light}:root[data-modo=noche]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overscroll-behavior:none;touch-action:pan-x pan-y}html{background:light-dark(#ff9db1,#5e2438)}
+html,body{height:100%;overscroll-behavior:none;touch-action:pan-x pan-y}html{background:light-dark(#b9c3d0,#1b2029)}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 ui-rounded,Fredoka,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
 h1{margin:0;font-weight:700;line-height:1.05}p{margin:0}svg{display:block}[hidden]{display:none!important}
 main{height:100%;display:flex;flex-direction:column}
 
-/* inicio */
-/* cabeceras fijas, a todo el ancho y de color liso: así iOS no difumina lo que queda bajo la barra de estado */
-#hub{--alto:calc(var(--t) + 58px);padding-top:var(--alto)}
-#hub header{position:fixed;inset:0 0 auto;z-index:2;height:var(--alto);background:light-dark(#ff9db1,#5e2438);color:light-dark(#221c33,#ffe3ea);display:flex;align-items:flex-end;gap:10px;padding:0 max(10px,calc(50vw - 470px)) 4px max(20px,calc(50vw - 460px))}
-#hub h1{font-size:28px;line-height:44px;letter-spacing:-.02em}#racha{flex:1;text-align:end;font-size:15px;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bandas{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
-.banda{flex:1 0 108px;position:relative;overflow:hidden;color:light-dark(#221c33,#fff);padding:10px max(20px,calc(50vw - 460px));display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:6px 12px}
-.banda>b{grid-column:1/-1;font-size:clamp(26px,7.4vw,38px);font-weight:700;line-height:1;letter-spacing:-.01em;pointer-events:none}.banda>span em{font-style:normal;opacity:.8}.banda>span{font-size:16px;display:flex;align-items:center;gap:8px;pointer-events:none;grid-column:1/-1}
-.banda>button:first-child{position:absolute;inset:0;border-radius:0}.banda>button:first-child:focus-visible{outline-offset:-6px;outline-color:currentColor}
-.banda>svg{position:absolute;right:max(-14px,calc(50vw - 480px));top:50%;width:auto;height:min(170%,208px);aspect-ratio:1;transform:translateY(-50%) rotate(-9deg);pointer-events:none}
-.reto{position:relative;justify-self:start;height:36px;padding:0 14px;border-radius:18px;background:light-dark(#221c33,#f6f2ff);color:light-dark(#fff,#221c33);font-size:15px;display:flex;align-items:center;gap:6px}.reto::after{content:"";position:absolute;inset:-4px}.reto svg{height:16px}.tango .reto{background:#e9edf4;color:#221c33}
-.puntos{display:inline-flex;gap:4px}.puntos u{width:11px;height:11px;border-radius:50%;border:2px solid currentColor}.puntos .si{background:currentColor}
-.reinas{background:light-dark(#ff9db1,#5e2438)}.tango{background:light-dark(#2d2a6e,#25225c);color:#fff}.fusion{background:light-dark(#ffa64d,#6a3a12)}.parcelas{background:light-dark(#8fd48a,#214a2b)}
-.gemelos{background:light-dark(#c5b4f6,#40306b)}.ausente{background:light-dark(#73d0f2,#11415a)}.banda:last-child{flex-basis:calc(108px + var(--b)*.65);padding-bottom:calc(10px + var(--b)*.65)}
+/* portada: un mosaico neutro, encajado como un tablero, que se llena de color con lo que juegas */
+/* cabecera fija, a todo el ancho y de color liso: así iOS no difumina lo que queda bajo la barra de estado */
+#hub{--alto:calc(var(--t) + 76px);padding:var(--alto) 14px 0;background:var(--fondo);max-width:none}
+#hub header{position:fixed;inset:0 0 auto;z-index:2;height:var(--alto);background:var(--fondo);padding:calc(var(--t) + 8px) max(18px,calc(50vw - 282px)) 0}
+#hub h1{font-size:32px;line-height:36px;letter-spacing:-.03em}#racha{font-size:15.5px;line-height:22px;color:light-dark(#3d4757,#a9b3c3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bandas{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:600px;margin-inline:auto;display:grid;gap:8px;grid-template:repeat(8,minmax(46px,1fr))/repeat(6,1fr);grid-template-areas:"q q q t t t" "q q q t t t" "q q q s s s" "p p p s s s" "p p p s s s" "g g g g o o" "g g g g o o" "g g g g o o";border-radius:22px}
+.banda{position:relative;overflow:hidden;border-radius:22px;padding:14px 16px;background:light-dark(#dde3eb,#272d38);display:flex;flex-direction:column;gap:5px;color:var(--ink);transition:scale .16s}.banda:has(button:active){scale:.97}
+.reinas{grid-area:q;--lleno:light-dark(#ff9db1,#7d3049)}.tango{grid-area:t;--lleno:light-dark(#adb6ff,#3f3b94)}.fusion{grid-area:s;--lleno:light-dark(#ffb163,#85491a)}.parcelas{grid-area:p;--lleno:light-dark(#8fd48a,#2a5f37)}.gemelos{grid-area:g;--lleno:light-dark(#c5b4f6,#523e8a)}.ausente{grid-area:o;--lleno:light-dark(#73d0f2,#17597a)}
+.lleno{position:absolute;inset:0;background:var(--lleno);translate:0 calc(100% - var(--p)*(100% - var(--cab,76px)));transition:translate .9s cubic-bezier(.3,.9,.3,1) var(--d,0ms)}
+.banda>b{position:relative;font-size:23px;font-weight:700;line-height:1.05;letter-spacing:-.02em}.banda>span{position:relative;font-size:15px;line-height:1.3;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.banda em{font-style:normal;opacity:.75;flex-basis:100%}.banda>span svg{width:17px}
+.banda>svg{position:absolute;right:14px;bottom:14px;width:var(--e,84px);height:var(--e,84px)}.reinas{--e:clamp(70px,13.500vh,118px)}.fusion{--e:clamp(74px,14vh,124px)}.gemelos{--e:clamp(80px,16vh,142px)}.tango,.parcelas{--e:clamp(54px,8.800vh,76px)}.ausente{--e:clamp(66px,11vh,96px)}.ausente>svg{right:6px}
+@media(max-height:700px){.tango,.parcelas{--e:40px}.ausente{--e:62px}.banda{padding:11px 13px}.banda>svg{bottom:9px;right:11px}.banda>b{font-size:21px}}
+.banda>button{position:absolute;inset:0;border-radius:inherit}.banda>button:focus-visible{outline-offset:-5px;outline-color:currentColor}
+.puntos{display:inline-flex;gap:4px}.puntos u{width:9px;height:9px;border-radius:50%;border:2px solid currentColor}.puntos .si{background:currentColor}
+#hub footer{flex:none;width:100%;max-width:600px;margin-inline:auto;display:flex;align-items:center;gap:8px;padding:12px 0 calc(10px + var(--b))}#hub .ico{flex:none;width:50px;height:50px;border-radius:50%;background:light-dark(#dde3eb,#272d38)}#vista{flex:1;background:light-dark(#dde3eb,#272d38);padding:3px}#vista button{font-weight:600;font-size:16px}[data-mano=der] #hub footer{flex-direction:row-reverse}
+
+/* el color sube hasta el borde del texto, sin cruzarlo; solo al completar lo cubre todo */
+.todo .lleno{translate:0 0}.gemelos{--cab:98px}.ausente{--cab:122px}
 
 /* juego: el tablero manda; arriba solo pausa, tiempo y pista */
 /* instalada, iOS mide de dos maneras: bajo la barra de estado (inset 0) o detrás de ella y corto por abajo. Sumar el inset sirve para las dos */
@@ -132,7 +136,7 @@ main{height:100%;display:flex;flex-direction:column}
 .par.nuevo{animation:pon .24s cubic-bezier(.2,1.3,.4,1)}.hex .nuevo.fuera{animation:esfuma .46s ease-in}/* pareja encontrada: las dos en verde un instante, para ver cuál era la otra */
 .hex .nuevo.fuera::before,.hex .bien::before{background:light-dark(#a9dcb0,#8cc796)}.hex .nuevo.fuera,.hex .bien{background:light-dark(#6fb47b,#5a9c67)}.hex button:active{transform:scale(.95)}
 #opciones button{transition:transform .12s,background-color .15s}#opciones button:active{transform:scale(.94)}#opciones .bien{background:#1f9d57!important;color:#fff!important}
-#voz.habla{animation:aparece .22s}#inicio{animation:aparece .3s}.bola,.mano,.reto,#hojac button:where(:not(.lienzo *)){transition:transform .12s,background-color .15s}:is(.reto,#hojac button:where(:not(.lienzo *))):active{transform:scale(.96)}
+#voz.habla{animation:aparece .22s}#inicio{animation:aparece .3s}.bola,.mano,#hojac button:where(:not(.lienzo *)){transition:transform .12s,background-color .15s}:is(#hojac button:where(:not(.lienzo *))):active{transform:scale(.96)}
 #hojac .puntos .si:nth-last-child(1 of .si){animation:pon .4s cubic-bezier(.2,1.8,.4,1) .25s backwards}
 @keyframes brilla{30%{background-color:light-dark(#b9c8f0,#5c6da0)}}@keyframes llega{from{opacity:0;transform:scale(.55)}}@keyframes se-va{to{opacity:0;transform:scale(.7)}}@keyframes salta{40%{transform:scale(1.18)}to{opacity:0;transform:scale(1.25)}}
 @keyframes ola{40%{transform:scale(1.09) translateY(-4%)}}@keyframes pon{from{opacity:.2;transform:scale(.5)}}@keyframes aparece{from{opacity:0}}@keyframes esfuma{0%{opacity:1;transform:none}35%{opacity:1;transform:scale(1.14)}to{opacity:0;transform:scale(.4)}}
@@ -164,7 +168,7 @@ dialog.fin[open]::backdrop{opacity:0}dialog.tapa::backdrop{background:var(--fond
 .mas summary{min-height:44px;display:grid;place-items:center;color:var(--gris);font-size:16px;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:3px}.mas summary::-webkit-details-marker{display:none}.mas label{margin-top:8px}
 /* ajustes */
 :root{--ficha:oklch(var(--aj-brillo) var(--aj-calidez) 64);--ficha2:oklch(calc(var(--aj-brillo) - .036) calc(var(--aj-calidez) + .002) 64)}
-#progreso,#ajustes{color:light-dark(#5b545f,#b9b0b7)}
+#progreso,#ajustes{color:light-dark(#5a6372,#a9b3c3)}
 .muestra{position:sticky;top:0;z-index:1;display:flex;justify-content:center;gap:5px;padding:12px 8px 22px;border-radius:20px;background:oklch(var(--aj-fondo) var(--aj-tinte) 262)}.muestra .hex{display:contents;--u:min(66px,15.5vw)}#hojac .muestra [data-k]{position:relative;inset:auto;flex:none;width:var(--u);height:calc(var(--u)*.866)}.muestra .hex:first-child [data-k]:nth-child(even),.muestra .hex:last-child [data-k]:first-child{top:10px!important}
 .mandos,.ops{display:grid;gap:2px}.op{display:flex;align-items:center;gap:12px;min-height:52px}.op>span,#hojac .desliza>span{flex:0 0 104px}.op .tramos{flex:1}.op .tramos button{min-height:40px!important;height:40px;font-size:15px;padding:0 4px}
 #hojac .desliza input{flex:1;width:auto;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:none;touch-action:pan-y}.desliza input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:light-dark(#bcc5d2,#454e5d)}.desliza input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:light-dark(#fff,#e9edf4);box-shadow:0 1px 5px #0005}.desliza input:focus-visible{outline:3px solid var(--foco);outline-offset:-4px;border-radius:14px}
@@ -173,8 +177,9 @@ dialog.fin[open]::backdrop{opacity:0}dialog.tapa::backdrop{background:var(--fond
 #hojac label{display:flex;gap:10px;align-items:center;min-height:44px}#hojac input{width:22px;height:22px;accent-color:var(--foco)}
 /* tumbado: el tablero en el centro y los mandos a los lados, bajo los pulgares */
 @media(orientation:landscape) and (max-height:560px){
-#hub{--alto:calc(var(--t) + 48px)}#hub header{padding:0 max(12px,var(--r)) 2px max(20px,var(--l))}
-#bandas{--u:calc((100% - var(--l) - var(--r))/3);display:grid;grid-template:1fr 1fr/calc(var(--u) + var(--l)) var(--u) calc(var(--u) + var(--r))}.banda,.banda:last-child{padding:8px 14px 8px 20px}.banda:nth-child(3n+1){padding-left:max(20px,var(--l))}.banda:nth-child(n+4){padding-bottom:calc(8px + var(--b)*.5)}.banda>b{font-size:24px}.banda em{display:none}.banda>svg{height:120px;right:-44px}.banda:nth-child(3n+1)>svg{height:calc(120px + var(--l)*.5);right:calc(var(--l)*.25 - 44px)}.banda:nth-child(3n)>svg{height:calc(120px + var(--r)*.5);right:calc(var(--r)*.7 - 44px)}
+#hub{--alto:0px;display:grid;grid-template:1fr auto/196px minmax(0,1fr);gap:0 18px;padding:calc(var(--t) + 12px) max(14px,var(--r)) max(12px,var(--b)) max(18px,var(--l))}#hub header{position:static;height:auto;padding:4px 0 0}#racha{white-space:normal}
+#hub #bandas{max-width:none;grid-area:1/2/3/3;grid-template:repeat(2,minmax(0,1fr))/repeat(10,1fr);grid-template-areas:"q q q q t t t s s s" "p p p g g g g o o o"}#hub footer{flex-wrap:wrap;padding:0}#vista{flex:1 0 100%;order:-1}.banda{padding:12px 14px}.banda{--cab:70px}.gemelos{--cab:88px}.banda>svg{--e:min(24vh,96px)!important;width:var(--e);height:var(--e)}[data-mano=der] #hub{grid-template-columns:minmax(0,1fr) 196px}[data-mano=der] #hub #bandas{grid-area:1/1/3/2}[data-mano=der] #hub :is(header,footer){grid-column:2}
+@media(max-width:800px){.banda>b{font-size:17px}.banda>span{font-size:13px;gap:1px 6px}.banda>svg{--e:min(20vh,80px)!important}}
 #juego{--lado:calc(100dvh - var(--t) - 10px - max(10px,var(--b)));padding:calc(var(--t) + 10px) max(14px,var(--r)) max(10px,var(--b)) max(14px,var(--l));display:grid;gap:10px 16px;grid-template-columns:minmax(132px,1fr) minmax(0,var(--lado)) minmax(132px,1fr);grid-template-rows:48px 66px minmax(0,1fr) 54px}
 #juego>*{margin:0;padding:0;max-width:none}#juego header,#mando{display:contents}
 #juego #pausa,#juego #reini{grid-area:4/1;justify-self:start;align-self:end;width:54px;height:54px}#juego #reini{margin-left:64px}#marco{grid-area:1/2/-1/3}#deshacer{grid-area:3/1;align-self:end}#pista{grid-area:4/3}
