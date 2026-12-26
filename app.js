@@ -1,6 +1,6 @@
 {
 const PISTAS = 1; // por partida: una sola, para guardarla hasta que haga falta de verdad
-const VERSION = 12; // el mismo número que en sw.js
+const VERSION = 13; // el mismo número que en sw.js
 const L = Logica, $ = i => document.getElementById(i), DIA = 864e5;
 const svg = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
 const I = {
@@ -42,6 +42,15 @@ const reto = f => { const [a, m, d] = f.split('-').map(Number), fin = Date.UTC(a
 const racha = () => { const ids = Object.keys(JUEGOS), ok = f => ids.some(i => S.res[`d:${i}:${f}`]), d = new Date(); let n = 0; if (!ok(fecha(d))) d.setDate(d.getDate() - 1); while (ok(fecha(d))) { n++; d.setDate(d.getDate() - 1); } return n; };
 
 // ------------------------------------------------------------------ juegos
+// las zonas de Queens, cada una como una sola forma: se recorre su contorno y se redondean las esquinas, así los trazos siempre se unen
+const zonas = ({ n, reg }, r = .17) => { const de = (x, y) => x < 0 || y < 0 || x >= n || y >= n ? -1 : reg[y * n + x], formas = [];
+  for (const z of new Set(reg)) { const sale = new Map(), pon = (a, b, c, d) => { const k = a + ',' + b; sale.set(k, [...(sale.get(k) || []), [c, d]]); }; let camino = '';
+    reg.forEach((v, k) => { if (v !== z) return; const x = k % n, y = k / n | 0; if (de(x, y - 1) !== z) pon(x, y, x + 1, y); if (de(x + 1, y) !== z) pon(x + 1, y, x + 1, y + 1); if (de(x, y + 1) !== z) pon(x + 1, y + 1, x, y + 1); if (de(x - 1, y) !== z) pon(x, y + 1, x, y); });
+    while (sale.size) { let [k] = sale.keys(), p = k.split(',').map(Number), v = null; const pts = []; // donde la zona se toca en diagonal, se gira a la derecha para no cruzarla
+      while (sale.has(p + '')) { const o = sale.get(p + ''), i = v && o.length > 1 ? o.findIndex(([x, y]) => x - p[0] === -v[1] && y - p[1] === v[0]) : 0, [q] = o.splice(Math.max(0, i), 1); if (!o.length) sale.delete(p + ''); v = [q[0] - p[0], q[1] - p[1]]; pts.push({ p, v }); p = q; }
+      const esq = pts.filter((e, i) => { const a = pts.at(i - 1).v; return a[0] !== e.v[0] || a[1] !== e.v[1]; }); camino += esq.map(({ p: [x, y], v: b }, i) => { const a = esq.at(i - 1).v; return `${i ? 'L' : 'M'}${x - a[0] * r} ${y - a[1] * r}Q${x} ${y} ${x + b[0] * r} ${y + b[1] * r}`; }).join('') + 'z'; }
+    formas.push(`<path d="${camino}" fill="${ZONA[z]}"/>`); }
+  return `<svg class="zonas" viewBox="0 0 ${n} ${n}" aria-hidden="true">${formas.join('')}</svg>`; };
 const casilla = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-k]'); return el && $('tablero').contains(el) ? +el.dataset.k : -1; };
 const JUEGOS = {
   reinas: { nombre: 'Queens', c: 'light-dark(#ff9db1,#5e2438)', ct: 'light-dark(#221c33,#ffe3ea)', vivo: 'light-dark(#ff9db1,#ff9db1)', regla: 'Una reina en cada fila, columna y color. No pueden tocarse.',
@@ -49,8 +58,8 @@ const JUEGOS = {
     abre: (s, n, i) => { const p = L.reinas.lee(s), c = L.baraja(Array.from({ length: p.n }, (_, k) => k), L.azar(i * 31 + n)); p.reg = p.reg.map(z => c[z]); return p; }, nuevo: p => Array(p.n * p.n).fill(0), dim: p => [p.n, p.n],
     autos: j => { const a = new Set(); if (S.auto) j.e.forEach((v, q) => v === 2 && j.e.forEach((w, k) => !w && k !== q && L.reinas.ataca(j.p, q, k) && a.add(k))); return a; },
     pinta: j => { const { p, e } = j, n = p.n, au = JUEGOS.reinas.autos(j), qs = e.flatMap((v, k) => v === 2 ? [k] : []);
-      return e.map((v, k) => { const mal = v === 2 && qs.some(q => q !== k && L.reinas.ataca(p, q, k)), x = v === 1 || (!v && au.has(k)), r = k / n | 0, c = k % n;
-        return `<button data-k="${k}" style="background-color:${ZONA[p.reg[k]]}" class="${c < n - 1 && p.reg[k] !== p.reg[k + 1] ? 'd ' : ''}${r < n - 1 && p.reg[k] !== p.reg[k + n] ? 'a ' : ''}${x ? 'x ' : ''}${x && !v ? 'auto ' : ''}${mal ? 'mal' : ''}" aria-label="Fila ${r + 1}, columna ${c + 1}, zona ${L.COLORES[p.reg[k]]}${v === 2 ? ', reina' : x ? ', tachada' : ''}">${v === 2 ? I.corona : x ? I.x : ''}</button>`; }).join(''); },
+      return (p.dibujo ||= zonas(p)) + e.map((v, k) => { const mal = v === 2 && qs.some(q => q !== k && L.reinas.ataca(p, q, k)), x = v === 1 || (!v && au.has(k)), r = k / n | 0, c = k % n;
+        return `<button data-k="${k}" class="${x ? 'x ' : ''}${x && !v ? 'auto ' : ''}${mal ? 'mal' : ''}" aria-label="Fila ${r + 1}, columna ${c + 1}, zona ${L.COLORES[p.reg[k]]}${v === 2 ? ', reina' : x ? ', tachada' : ''}">${v === 2 ? I.corona : x ? I.x : ''}</button>`; }).join(''); },
     avance: j => { const q = j.e.flatMap((v, k) => v === 2 ? [k] : []); return q.filter(a => !q.some(b => a !== b && L.reinas.ataca(j.p, a, b))).length / j.p.n; },
     toca: (j, k) => { j.toque = k; const v = j.e[k], a = JUEGOS.reinas.autos(j).has(k); j.e[k] = v === 2 ? 0 : v === 1 || a ? 2 : 1; },
     gana: j => { const q = j.e.flatMap((v, k) => v === 2 ? [k] : []); return q.length === j.p.n && q.every((a, i) => q.every((b, m) => m <= i || !L.reinas.ataca(j.p, a, b))); },
@@ -332,7 +341,9 @@ const fija = (o, v) => { if (o === 'serie') S.aj = {}; else if (o === 'modo') S.
 // ------------------------------------------------------------------ copia de seguridad: niveles y marcas en un texto que se puede guardar en Notas
 const progreso = (aviso = '') => hoja(`<h2>Tu progreso</h2><div class="niveles">${Object.entries(JUEGOS).map(([id, g]) => { const q = nivel(id); return `<div><span>${g.nombre}</span><b>Nivel ${q.n}</b>${puntos(q.p)}</div>`; }).join('')}</div><p>${aviso || 'Al actualizar se conserva. No borres el icono para actualizar: se pierde con él.'}</p><div class="dos"><button data-a="pega">Recuperar</button><button class="pri" data-a="copia">Guardar copia</button></div><div class="version"><span>Versión ${VERSION}</span>${registro ? '<button data-a="busca">Buscar actualización</button>' : ''}</div>`);
 // la app se actualiza sola al abrirla con conexión; esto lo hace a la vista. Si hay versión nueva, la portada se recarga sola al terminar de bajarla
-let registro = null; const busca = async () => { progreso('Buscando…'); let t; try { await registro.update(); t = registro.installing || registro.waiting ? 'Hay versión nueva. Se está descargando y la app se reiniciará sola.' : 'Ya tienes la última versión.'; } catch { t = 'No he podido buscarla. Comprueba la conexión.'; } if (!J && $('hoja').open) progreso(t); };
+let registro = null; const busca = async () => { progreso('Buscando…'); let t; try { await registro.update(); t = registro.installing || registro.waiting ? 'Hay versión nueva. Se está descargando y la app se reiniciará sola.' : 'Ya tienes la última versión.'; } catch { t = 'No he podido buscarla. Comprueba la conexión.'; } if (!J && $('hoja').open) progreso(t);
+  // en el iPhone el aviso de cambio de versión no siempre llega: se mira también cada medio segundo si ya ha terminado de instalarse
+  if (registro.installing || registro.waiting) { const i = setInterval(() => { if (registro.installing || registro.waiting) return; clearInterval(i); nueva = true; estrena(); }, 500); setTimeout(() => clearInterval(i), 9e4); } };
 const copiaSeg = async () => { const t = 'RECREO1:' + btoa(JSON.stringify({ niv: S.niv, res: S.res, aj: S.aj })); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text: t }); progreso('Copia guardada. Para recuperarla, pega aquí ese texto.'); } else { await navigator.clipboard.writeText(t); progreso('Copia en el portapapeles. Pégala en Notas o en un mensaje para ti.'); } } catch (e) { if (e.name !== 'AbortError') pega(t, 'No he podido copiarlo solo. Mantén pulsado el texto y elige Copiar.'); } };
 const pega = (t = '', txt = 'Pega el texto de tu copia. Se queda siempre lo mejor de cada juego: no perderás lo que ya tienes.') => { hoja(`<h2>${t ? 'Tu copia' : 'Recuperar copia'}</h2><p>${txt}</p><textarea id="pegado" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Texto de la copia">${t}</textarea><div class="dos"><button data-a="progreso">Volver</button>${t ? '' : '<button class="pri" data-a="recupera">Recuperar</button>'}</div>`); };
 // se mezcla con lo que hay y se comprueba dato a dato: un texto cortado o ajeno no toca nada
@@ -367,7 +378,7 @@ const hub = () => { const f = fecha(), hoy = S.vista === 'hoy', ids = Object.key
   $('bandas').offsetHeight; ids.forEach((id, k) => { const e = document.querySelector('.banda.' + id), p = hoy ? +!!S.res[`d:${id}:${f}`] : parte(id); e.style.setProperty('--d', k * 55 + 'ms'); e.style.setProperty('--p', antesColor[id] = p); e.classList.toggle('todo', p === 1); }); };
 $('vista').onclick = e => { const v = e.target.closest('button')?.dataset.vista; if (!v || v === (S.vista || 'niveles')) return; S.vista = v; guarda(); hub(); $('vista').querySelector(`[data-vista=${v}]`).focus({ preventScroll: true }); };
 $('bandas').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); };
-let nueva = false; const estrena = () => { if (nueva && !$('hub').hidden) location.reload(); };
+let nueva = false, yendo = false; const estrena = () => { if (nueva && !yendo && !$('hub').hidden) { yendo = true; location.reload(); } };
 const ir = h => { if (location.hash.slice(1) === h) return ruta(); location.hash = h; };
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 let animado = false; addEventListener('popstate', e => animado = !!e.hasUAVisualTransition);
