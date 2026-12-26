@@ -29,6 +29,8 @@ main{height:100%;display:flex;flex-direction:column}
 @media(display-mode:standalone){body{height:min(100vh,calc(100% + var(--t)))}}
 /* el mismo fondo neutro en todos los juegos: descansa la vista y el color queda para las piezas */
 #juego{background:var(--fondo)}
+/* en los dos de hexágonos, más profundo: las fichas tienen que despegarse del fondo */
+:root:has(#juego.rapido:not([hidden])){--fondo:light-dark(#5d6b83,#12161d)}
 #juego>*{width:100%;max-width:600px;margin-inline:auto;padding-inline:16px}
 #juego{padding-top:calc(var(--t) + 68px)}
 #juego header{position:fixed;inset:0 0 auto;z-index:2;max-width:none;height:calc(var(--t) + 68px);background:var(--fondo);display:flex;align-items:center;gap:8px;padding:calc(var(--t) + 12px) max(16px,calc(50vw - 284px)) 8px}
@@ -82,27 +84,29 @@ main{height:100%;display:flex;flex-direction:column}
 .pis.f0{width:62%;height:62%;border-radius:50%}.pis.f1{width:60%;height:60%;border-radius:5px}.pis.f2{width:46%;height:80%;border-radius:5px}.pis.f3{width:80%;height:46%;border-radius:5px}
 
 /* gemelos y contrarreloj */
-#marco>*{grid-area:1/1}#inicio{z-index:9;display:grid;justify-items:center;gap:22px;text-align:center;padding:0 24px}#previa{font-size:16px;color:light-dark(#3d4656,#a9b3c3)}#previa b{display:block;margin-bottom:4px;font-size:21px;line-height:1.25;font-weight:600;color:var(--ink);text-wrap:balance}#reloj.menos{color:light-dark(#b00d32,#ff8fa3)}#empieza{background:var(--ink);color:var(--bg);font-size:22px;font-weight:600;border-radius:30px;padding:0 44px;height:60px}
+#marco>*{grid-area:1/1}#inicio{z-index:9;display:grid;justify-items:center;gap:22px;text-align:center;padding:0 24px}#previa{font-size:16px;color:light-dark(#f1f3f7,#a9b3c3)}#previa b{display:block;margin-bottom:4px;font-size:21px;line-height:1.25;font-weight:600;color:light-dark(#fff,#e9edf4);text-wrap:balance}#reloj.menos{color:light-dark(#b00d32,#ff8fa3)}#empieza{background:var(--ink);color:var(--bg);font-size:22px;font-weight:600;border-radius:30px;padding:0 44px;height:60px}
 .tapado{visibility:hidden}
-#tablero.hex{display:block}.hex [data-k]{position:absolute;display:grid;place-items:center;background:light-dark(#8d99ac,#0f131a);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);transition:transform .18s,opacity .18s}
-.hex [data-k]::before{content:"";position:absolute;inset:2.5% 3% 7%;clip-path:inherit;background:linear-gradient(light-dark(#f0f3f7,#485366),light-dark(#e0e6ee,#394352))}
-.hex span{position:relative;font-size:calc(70cqmin/var(--h));line-height:1}.hex .fuera{opacity:0;transform:scale(.4);pointer-events:none}
+#tablero.hex{display:block}.hex [data-k]{position:absolute;display:grid;place-items:center;background:light-dark(#c9c1bb,#3d424d);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);transition:transform .18s,opacity .18s}
+.hex [data-k]::before{content:"";position:absolute;inset:2.5% 3% 7%;clip-path:inherit;background:linear-gradient(light-dark(#f3eeea,#6b7080),light-dark(#e9e2dd,#5b606e))}
+.hex span{position:relative;line-height:1}.hex .fuera{opacity:0;transform:scale(.4);pointer-events:none}
 .hex :is(.malo,.foco)::before{background:none}.hex .malo{background:var(--mal)!important;animation:tiembla .25s}.hex .foco{background:var(--foco)!important}.hex .foco::after{content:none}
 /* vidas: tres por partida */
 .vidas{display:inline-flex;gap:3px;color:light-dark(#d3123c,#ff6b86)}.vidas u{text-decoration:none;opacity:.25;filter:grayscale(1)}.vidas .si{opacity:1;filter:none}.vidas svg{width:16px}.vidas .cae{animation:pierde .7s ease-in}
 @keyframes pierde{0%{opacity:1;filter:none;transform:none}35%{opacity:1;filter:none;transform:scale(1.5)}}
 .fallo [data-k]:not(.malo){opacity:.3}.fallo{pointer-events:none}.t-ausente .malo span{color:#fff}#opciones .mala{background:var(--mal)!important;color:#fff!important}
 #aviso{z-index:9;align-self:end;margin:0 0 9%;padding:12px 22px;border-radius:24px;background:var(--ink);color:var(--bg);font-size:18px;font-weight:600;text-align:center;pointer-events:none;animation:pon .24s cubic-bezier(.2,1.3,.4,1)}#aviso.arriba{align-self:start;margin:9% 0 0}
-/* gemelos: el hexágono mide igual en todas las fases; cabe la más grande, de 7 columnas y 11 filas */
-#marco:has(.t-gemelos){padding-inline:10px}.t-gemelos{--u:min(100cqw/5.758,100cqh/10.5);width:calc(var(--u)*var(--w))!important}.t-gemelos span{font-size:calc(var(--u)*.62)}
+/* rejilla: --u es el hexágono más ancho que cabe con --w columnas y --h filas; lo que sobra en el otro sentido se reparte entre los huecos, sin separarlas demasiado. --x y --y son el paso entre columnas y entre filas */
+#marco:has(.hex){padding-inline:10px}#tablero.hex{--ancho:100cqw;--alto:100cqh;--u:min(var(--ancho)/(1 + (var(--w) - 1)*.811),var(--alto)/((var(--h) - .5)*.936 + .866));
+ --x:min(var(--u)*.93,(var(--ancho) - var(--u))/(var(--w) - 1));--y:min(var(--u)*1.06,(var(--alto) - var(--u)*.866)/(var(--h) - .5));aspect-ratio:auto;width:calc(var(--x)*(var(--w) - 1) + var(--u));height:calc(var(--y)*(var(--h) - .5) + var(--u)*.866)}
+.hex [data-k]{left:calc(var(--c)*var(--x));top:calc(var(--f)*var(--y));width:var(--u);height:calc(var(--u)*.866)}
+.t-gemelos span{font-size:calc(var(--u)*.62)}
 /* ausente */
 /* números con la letra recta del sistema, grandes y sobre un disco blanco también de noche: aquí lo que importa es leer deprisa */
-#marco:has(.t-ausente){padding-inline:10px}.t-ausente{--u:min(86px,100cqw/var(--w),100cqh/var(--h));width:calc(var(--u)*var(--w))!important}
 .t-ausente span{font:600 calc(var(--u)*var(--cifra,.61))/1 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em}
-.hex.t-ausente [data-k]{background:light-dark(#8f9aad,#78839a)}.hex.t-ausente :is(.malo,.foco)::before{display:none}.hex.t-ausente [data-k]::before{inset:0;margin:auto;width:81%;height:auto;aspect-ratio:1;border-radius:50%;clip-path:none;background:linear-gradient(light-dark(#e6eaf1,#d3dae4),light-dark(#f2f4f8,#dfe5ed));box-shadow:0 0 0 calc(var(--u)*.02) light-dark(#d9dfe8,#bcc4d0)}
+.hex.t-ausente [data-k]{background:light-dark(#b3b4bb,#78839a)}.hex.t-ausente :is(.malo,.foco)::before{display:none}.hex.t-ausente [data-k]::before{inset:0;margin:auto;width:81%;height:auto;aspect-ratio:1;border-radius:50%;clip-path:none;background:linear-gradient(light-dark(#e9e3de,#d9d5d1),light-dark(#f4f0ec,#e5e1dd));box-shadow:0 0 0 calc(var(--u)*.02) light-dark(#fbf8f5,#c4c0bc)}
 .t-ausente .i0{color:light-dark(#0a68db,#0857bd)}.t-ausente .i1{color:light-dark(#d22c58,#b81f49)}.t-ausente .i2{color:light-dark(#08834b,#066b3d)}.t-ausente .i3{color:light-dark(#6d31e6,#5a26cc)}.t-ausente .i4{color:light-dark(#a86200,#8a5000)}.t-ausente .i5{color:light-dark(#146680,#0f566d)}.t-ausente .foco span{color:#fff}
 .i0{color:light-dark(#1f6fe0,#7db4ff)}.i1{color:light-dark(#d6275a,#ff86a8)}.i2{color:light-dark(#0b8f5a,#5fd99f)}.i3{color:light-dark(#7a35d8,#c39bff)}.i4{color:light-dark(#b86a00,#ffc05c)}.i5{color:light-dark(#0f7285,#62d3e6)}
-#opciones{display:flex;gap:6px;padding-top:10px}#opciones button{flex:1;height:66px;border-radius:9px;background:light-dark(#1f2738,#0c1016);color:#fff;font:600 30px/1 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;box-shadow:inset 0 0 0 1px light-dark(transparent,#ffffff24)}#opciones button:disabled{opacity:.25;text-decoration:line-through}
+#opciones{display:flex;gap:6px;padding-top:10px}#opciones button{flex:1;height:66px;border-radius:9px;background:light-dark(#1f2738,#2a313d);color:#fff;font:600 30px/1 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;box-shadow:inset 0 0 0 1px light-dark(transparent,#ffffff24)}#opciones button:disabled{opacity:.25;text-decoration:line-through}
 @keyframes tiembla{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
 /* noche: los tableros de color bajan de brillo sin perder contraste */
@@ -163,7 +167,9 @@ dialog.fin[open]::backdrop{opacity:0}dialog.tapa::backdrop{background:var(--fond
 .rapido :is(#pausa,#reini,#pista){position:static;margin:0;justify-self:center;width:48px;height:48px}.rapido #reini{grid-area:2/1}.rapido #pista{grid-area:3/1}
 .rapido #pildora{grid-area:4/1;margin:0;padding:0 2px 5px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:17px;min-height:0}.rapido .vidas{order:1;align-self:center}.rapido #fase b{order:2;font-size:12.5px}
 #opciones{grid-area:1/3/-1/4}#opciones:not([hidden]){display:grid;gap:8px;align-content:center;grid-auto-rows:minmax(48px,80px)}#opciones:has(:nth-child(5)){grid-template-columns:1fr 1fr}#opciones button{height:auto}
-.hex [data-k]{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}#marco:has(.hex){padding:0}.t-ausente{--cifra:.55}.t-gemelos{--u:min(100cqw/10.5,100cqh/5.758)}
+.hex [data-k]{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}#marco:has(.hex){padding:0}.t-ausente{--cifra:.55}
+/* traspuesta: mismas fichas y mismos vecinos, filas por columnas */
+#tablero.hex{--ancho:100cqh;--alto:100cqw;width:calc(var(--y)*(var(--h) - .5) + var(--u)*.866);height:calc(var(--x)*(var(--w) - 1) + var(--u))}.hex [data-k]{left:calc(var(--f)*var(--y));top:calc(var(--c)*var(--x));width:calc(var(--u)*.866);height:var(--u)}
 /* hojas: la pausa en dos columnas; el resultado, a la derecha */
 dialog{width:calc(100% - var(--l) - var(--r) - 28px);max-width:760px;max-height:calc(100% - 10px)}#hojac{padding:26px 24px max(14px,var(--b));gap:12px}
 .pausa #hojac{grid-template-columns:1fr 1fr;column-gap:28px}.pausa #hojac>*{grid-column:1}.pausa #hojac>.filas{grid-column:2;grid-row:1/span 5;align-self:start;margin-top:4px}.pausa #hojac>.dos{grid-column:1/-1}
