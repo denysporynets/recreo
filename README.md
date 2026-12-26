@@ -1,6 +1,6 @@
 # Recreo
 
-Seis juegos de lógica y atención para el móvil: Queens, Tango, Sum Up, Patches, Pairs y One Missing. Treinta niveles por juego, retos diarios, modo noche y pistas que explican la deducción.
+Siete juegos de lógica y atención para el móvil: Queens, Tango, Sum Up, Patches, Pairs, One Missing y Mines. Treinta niveles por juego, retos diarios, modo noche y pistas que explican la deducción.
 
 **Jugar:** https://denysporynets.github.io/recreo/
 

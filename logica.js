@@ -142,11 +142,11 @@
     return { w, h, pis }; };
 
   // ---------------------------------------------------------------- FUSIÓN
-  // fichas: 0 hueco · n número · 1000+k suma k · 2000+k multiplica por k
+  // fichas: 0 hueco · n número · 1000+k suma k · 2000+k multiplica por k · 3000+k divide entre k, solo si es exacto
   const F = L.fusion = {};
   F.lee = s => { const [w, t] = s.split(';'); return { w: +w, t: t.split(',').map(Number) }; };
-  F.txt = t => t >= 2000 ? '×' + (t - 2000) : t >= 1000 ? '+' + (t - 1000) : String(t);
-  F.une = (a, b) => { if (!a || !b) return 0; if (a >= 1000 && b >= 1000) return 0; if (a >= 1000) [a, b] = [b, a]; return b >= 2000 ? a * (b - 2000) : b >= 1000 ? a + b - 1000 : a === b ? a + b : 0; };
+  F.txt = t => t >= 3000 ? '÷' + (t - 3000) : t >= 2000 ? '×' + (t - 2000) : t >= 1000 ? '+' + (t - 1000) : String(t);
+  F.une = (a, b) => { if (!a || !b) return 0; if (a >= 1000 && b >= 1000) return 0; if (a >= 1000) [a, b] = [b, a]; return b >= 3000 ? a % (b - 3000) ? 0 : a / (b - 3000) : b >= 2000 ? a * (b - 2000) : b >= 1000 ? a + b - 1000 : a === b ? a + b : 0; };
   F.vec = (w, n, k) => [k >= w ? k - w : -1, k + w < n ? k + w : -1, k % w ? k - 1 : -1, k % w < w - 1 ? k + 1 : -1].filter(x => x >= 0);
   F.jugadas = (t, w) => { const o = []; t.forEach((a, k) => { if (a) for (const v of F.vec(w, t.length, k)) { const s = F.une(a, t[v]); if (s) o.push([k, v, s]); } }); return o; };
   const junta = (t, w) => { const i = t.findIndex(Boolean), v = new Set([i]), pila = [i]; while (pila.length) for (const k of F.vec(w, t.length, pila.pop())) if (t[k] && !v.has(k)) { v.add(k); pila.push(k); } return v.size === t.filter(Boolean).length; };
@@ -154,12 +154,12 @@
   F.resuelve = (t0, w, tope = 150000) => { const malo = new Set(); let n = 0;
     const f = t => { const q = t.filter(Boolean); if (q.length === 1) return q[0] < 1000 ? [] : null; const k = t.join(); if (malo.has(k)) return null; if (++n > tope) return undefined;
       if (junta(t, w)) for (const [a, b, s] of F.jugadas(t, w)) { const u = [...t]; u[a] = 0; u[b] = s; const r = f(u); if (r) return [[a, b, s], ...r]; if (r === undefined) return r; } malo.add(k); return null; }; return f(t0); };
-  // comodines posibles en cada tablero: uno o dos tipos, repetidos, para que el mismo valga en varios sitios
-  F.COMODINES = [[[1001], [1002], [1003], [1002, 1001], [1001, 1003]], [[1002], [1001, 1003], [1003], [1002, 1003], [1002, 1001], [1002, 2002]], [[1002, 1003], [1001, 1004], [1002, 2002], [1003, 2002], [1001, 1002, 1003], [1002, 2003]]];
+  // comodines posibles en cada tablero: uno a tres tipos, repetidos, para que el mismo valga en varios sitios
+  F.COMODINES = [[[1001], [1002], [1003], [1002, 1001], [2002], [1001, 2002]], [[1002, 1003], [1001, 2002], [2002], [1002, 2002], [2003, 1001], [1002, 3002], [2002, 1003]], [[1002, 2002], [1001, 2003], [2002, 3002], [1003, 2002, 3002], [1002, 3002], [1001, 1004, 2002], [2002, 2003]]];
   // se construye hacia atrás: se parte del número final y se va deshaciendo en mitades o en número y comodín
-  F.genera = (nivel, r) => { const [w, h] = [[3, 3], [3, 4], [4, 4]][nivel], N = w * h, t = Array(N).fill(0), [mn, mx] = [[10, 34], [16, 50], [24, 80]][nivel], ops = F.COMODINES[nivel], com = ops[Math.floor(r() * ops.length)]; t[Math.floor(r() * N)] = mn + Math.floor(r() * (mx - mn));
-    let puestos = 0; const mc = [2, 3, 4][nivel], meta = N - (nivel ? r() < .35 ? 1 : 0 : Math.floor(r() * 4)); // en fácil, de 6 a 9 fichas
-    while (t.filter(Boolean).length < meta) { const op = []; t.forEach((a, k) => { if (!a || a >= 1000) return; const g = a > 9 ? 6 : a > 5 ? 2 : .8; for (const v of F.vec(w, N, k)) if (!t[v]) { if (a % 2 === 0) op.push([k, v, a / 2, a / 2, g * 1.2]); if (puestos < mc) for (const c of com) { const q = c % 1000, b = c < 2000 ? a - q : a % q ? 0 : a / q; if (b > 0) { op.push([k, v, b, c, g * .3]); op.push([k, v, c, b, g * .3]); } } } });
+  F.genera = (nivel, r, fichas) => { const [w, h] = [[3, 3], [3, 4], [4, 4]][nivel], N = w * h, t = Array(N).fill(0), [mn, mx] = [[8, 34], [14, 50], [18, 72]][nivel], ops = F.COMODINES[nivel], com = ops[Math.floor(r() * ops.length)]; t[Math.floor(r() * N)] = mn + Math.floor(r() * (mx - mn));
+    let puestos = 0; const mc = [2, 3, 4][nivel];
+    while (t.filter(Boolean).length < fichas) { const op = []; t.forEach((a, k) => { if (!a || a >= 1000) return; const g = a > 9 ? 6 : a > 5 ? 2 : .8; for (const v of F.vec(w, N, k)) if (!t[v]) { if (a % 2 === 0) op.push([k, v, a / 2, a / 2, g * 1.2]); if (puestos < mc) for (const c of com) { const q = c % 1000, b = c >= 3000 ? a < 13 ? a * q : 0 : c < 2000 ? a - q : a % q ? 0 : a / q; if (b > 0) { const m = c >= 2000 ? .45 : .3; op.push([k, v, b, c, g * m]); op.push([k, v, c, b, g * m]); } } } });
       if (!op.length) return null; let x = r() * op.reduce((s, o) => s + o[4], 0), e = op[0]; for (const o of op) { x -= o[4]; if (x <= 0) { e = o; break; } } t[e[0]] = e[2]; t[e[1]] = e[3]; if (e[2] >= 1000 || e[3] >= 1000) puestos++; }
     return { w, t }; };
   F.suerte = (p, r, n) => { let g = 0; for (let i = 0; i < n; i++) { let t = [...p.t]; for (;;) { const j = F.jugadas(t, p.w); if (!j.length) break; const [a, b, s] = j[Math.floor(r() * j.length)]; t[a] = 0; t[b] = s; } const q = t.filter(Boolean); if (q.length === 1 && q[0] < 1000) g++; } return g / n; };
@@ -197,6 +197,50 @@
   A.genera = (n, semilla) => { const r = L.azar(15485863 + 6151 * n + semilla * 32452843), d = Math.min(2, (n - 1) / 10 | 0), tono = Math.floor(r() * 6);
     return { fases: rango(A.FASES).map(f => { const [w, h] = A.reja(n, f), N = w * h + 1, falta = 1 + Math.floor(r() * N), nums = L.baraja(rango(N).map(x => x + 1).filter(x => x !== falta), r);
       return { w, h, N, falta, nums, tinta: nums.map(() => (tono + Math.floor(r() * A.TINTAS[d])) % 6), opc: L.baraja([falta, ...A.otras(falta, L.baraja([...nums], r), A.OPC[d][f] - 1, .8 * (n - 1) / 29 + .05 * f, r)], r) }; }) }; };
+
+  // ---------------------------------------------------------------- MINAS: tableros que siempre se resuelven sin adivinar
+  // estado de cada casilla: 0 tapada · 1 abierta · 2 bandera · 3 mina que ha estallado
+  const B = L.minas = {};
+  B.vec = (() => { const m = {}; return (w, h) => m[w + 'x' + h] ||= rango(w * h).map(k => { const x = k % w, y = k / w | 0, v = []; for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if ((a !== x || b !== y) && a >= 0 && b >= 0 && a < w && b < h) v.push(b * w + a); return v; }); })();
+  // abrir un hueco abre todo lo que lo rodea
+  B.abre = (p, e, k) => { const V = B.vec(p.w, p.h), pila = [k]; while (pila.length) { const c = pila.pop(); if (e[c] === 1 || e[c] === 3 || p.m[c]) continue; e[c] = 1; if (!p.n[c]) pila.push(...V[c].filter(x => e[x] !== 1)); } };
+  // siguiente deducción, de la más sencilla a la más difícil. Solo mira lo que ve el jugador; da por buenas las banderas
+  B.paso = (p, e) => { const V = B.vec(p.w, p.h), mina = c => e[c] === 2 || e[c] === 3, S = []; rango(e.length).forEach(k => { if (e[k] !== 1 || !p.n[k]) return; const u = V[k].filter(c => !e[c]); if (u.length) S.push({ k, u, q: p.n[k] - V[k].filter(mina).length }); });
+    const NOM = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
+    for (const { k, u, q } of S) { if (!q) return { t: 1, foco: [k], seguras: u, minas: [], txt: `Este ${p.n[k]} ya tiene ${p.n[k] === 1 ? 'su mina' : 'todas sus minas'}. ${u.length > 1 ? 'Las demás casillas que toca son seguras' : 'La otra casilla que toca es segura'}.` };
+      if (q === u.length) return { t: 1, foco: [k], seguras: [], minas: u, txt: `A este ${p.n[k]} le ${q === 1 ? 'falta una mina y solo le queda una casilla tapada: es ella' : `faltan ${NOM[q]} minas y solo le quedan ${NOM[q]} casillas tapadas: lo son todas`}.` }; }
+    for (const a of S) for (const b of S) { if (a === b || Math.abs(a.k % p.w - b.k % p.w) > 2 || Math.abs((a.k / p.w | 0) - (b.k / p.w | 0)) > 2 || !a.u.some(c => b.u.includes(c))) continue; const ab = b.u.filter(c => !a.u.includes(c)), ba = a.u.filter(c => !b.u.includes(c)), d = b.q - a.q; // en b caben d minas más que en a
+      if (!ba.length && !d && ab.length) return { t: 2, foco: [a.k, b.k], seguras: ab, minas: [], txt: `Compara este ${p.n[a.k]} con este ${p.n[b.k]}: lo que le falta al primero está dentro de lo que toca el segundo. ${ab.length > 1 ? 'El resto es seguro' : 'La casilla que sobra es segura'}.` };
+      if (ab.length && d === ab.length) return { t: 2, foco: [a.k, b.k], seguras: ba, minas: ab, txt: `Compara este ${p.n[a.k]} con este ${p.n[b.k]}: al segundo le ${d === 1 ? 'hace falta una mina más' : `hacen falta ${NOM[d]} minas más`}, y solo ${d === 1 ? 'puede estar en la casilla que no comparten' : 'pueden estar en las casillas que no comparten'}.` }; }
+    // combinaciones: se prueban todas las maneras de colocar minas en cada grupo de casillas relacionadas
+    const tap = rango(e.length).filter(c => !e[c]), quedan = p.t - e.filter((x, c) => mina(c)).length; if (!tap.length) return null;
+    if (!quedan) return { t: 1, foco: [], seguras: tap, minas: [], txt: 'Ya están todas las minas localizadas: lo que queda es seguro.' }; if (quedan === tap.length) return { t: 1, foco: [], seguras: [], minas: tap, txt: 'Quedan tantas minas como casillas tapadas: lo son todas.' };
+    const gr = [], por = new Map(); S.forEach(s => s.u.forEach(c => { if (!por.has(c)) por.set(c, []); por.get(c).push(s); })); const ya = new Set();
+    for (const s0 of S) { if (ya.has(s0)) continue; const ss = [], cs = new Set(), pila = [s0]; ya.add(s0); while (pila.length) { const s = pila.pop(); ss.push(s); for (const c of s.u) if (!cs.has(c)) { cs.add(c); for (const o of por.get(c)) if (!ya.has(o)) { ya.add(o); pila.push(o); } } } gr.push({ ss, cs: [...cs] }); }
+    let minimo = 0, caro = false; for (const g of gr) { if (g.cs.length > 26) { caro = true; continue; } const val = new Map(), sum = new Map(g.ss.map(s => [s, [s.q, s.u.length]])), hay = new Map(); let menos = 99, n = 0;
+      (function f(i, m) { if (++n > 40000) return; if (i === g.cs.length) { menos = Math.min(menos, m); g.cs.forEach(c => hay.set(c, (hay.get(c) || 0) | (val.get(c) ? 2 : 1))); return; } const c = g.cs[i]; for (const x of [0, 1]) { if (x && m >= quedan) continue; const o = por.get(c); if (o.every(s => { const [q, l] = sum.get(s); return q - x >= 0 && q - x <= l - 1; })) { o.forEach(s => { const v = sum.get(s); v[0] -= x; v[1]--; }); val.set(c, x); f(i + 1, m + x); o.forEach(s => { const v = sum.get(s); v[0] += x; v[1]++; }); } } })(0, 0);
+      if (n > 40000) { caro = true; continue; } minimo += menos; const seg = g.cs.filter(c => hay.get(c) === 1), min = g.cs.filter(c => hay.get(c) === 2);
+      if (seg.length || min.length) { const cs = seg.length ? seg : min, V1 = g.ss.filter(s => s.u.includes(cs[0])).map(s => s.k); return { t: 3, foco: V1, seguras: seg.length ? [cs[0]] : [], minas: seg.length ? [] : [cs[0]], txt: seg.length ? 'Prueba a poner una mina en la casilla marcada: los números de alrededor dejarían de cuadrar. Es segura.' : 'Prueba a dejar libre la casilla marcada: los números de alrededor no se podrían cumplir. Es una mina.' }; } }
+    if (!caro && minimo === quedan) { const fr = new Set(por.keys()), r = tap.filter(c => !fr.has(c)); if (r.length) return { t: 3, foco: [], seguras: r, minas: [], txt: `Las ${quedan} minas que quedan hacen falta junto a los números. Las casillas apartadas son seguras.` }; }
+    return null; };
+  // resuelve como un jugador perfecto, por tandas. Los puntos suman lo que cuesta cada deducción; si se atasca, devuelve cómo estaba
+  B.resuelve = p => { const N = p.w * p.h, e = Array(N).fill(0), V = B.vec(p.w, p.h), u = [0, 0, 0, 0]; B.abre(p, e, p.i);
+    for (;;) { let c = true; while (c) { c = false; for (let k = 0; k < N; k++) { if (e[k] !== 1 || !p.n[k]) continue; let q = p.n[k]; const t = []; for (const x of V[k]) if (!e[x]) t.push(x); else if (e[x] === 2) q--; if (!t.length) continue; if (!q) { t.forEach(x => B.abre(p, e, x)); u[1]++; c = true; } else if (q === t.length) { t.forEach(x => e[x] = 2); u[1]++; c = true; } } }
+      if (!e.includes(0)) return { u, puntos: u[1] * .12 + u[2] + u[3] * 3, e }; const s = B.paso(p, e); if (!s) return { e, atasco: true }; u[s.t]++; s.minas.forEach(x => e[x] = 2); s.seguras.forEach(x => B.abre(p, e, x)); } };
+  // [columnas, filas], minas y puntos de cada nivel. Fácil cabe en la pantalla; Media y Difícil se desplazan. En Difícil, siempre las 99 minas del experto clásico
+  B.TAMANOS = [[9, 13], [16, 16], [16, 30]]; B.minas = n => n <= 10 ? 13 + Math.round(7 * (n - 1) / 9) : n <= 20 ? 32 + Math.round(8 * (n - 11) / 9) : 99;
+  B.META = n => n <= 10 ? 3 + 6 * (n - 1) / 9 : n <= 20 ? 9 + 7 * (n - 11) / 9 : 27 + 15 * (n - 21) / 9;
+  const cuenta = p => { const V = B.vec(p.w, p.h); p.n = p.m.map((x, k) => { if (x) return 0; let n = 0; for (const c of V[k]) if (p.m[c]) n++; return n; }); return p; };
+  // un tablero al azar con muchas minas casi siempre obliga a adivinar. Cuando el resolutor se atasca, se mueven unas minas de esa frontera a otra parte (o al revés) y se vuelve a empezar, hasta que todo se deduce
+  B.genera1 = (w, h, t, r) => { const N = w * h, V = B.vec(w, h), i = (2 + Math.floor(r() * (h - 4))) * w + 2 + Math.floor(r() * (w - 4)), libre = new Set([i, ...V[i]]), m = Array(N).fill(false); L.baraja(rango(N).filter(k => !libre.has(k)), r).slice(0, t).forEach(k => m[k] = true); const p = cuenta({ w, h, t, i, m });
+    for (let v = 0; v < 400; v++) { const s = B.resuelve(p); if (!s.atasco) return Object.assign(p, { puntos: s.puntos, u: s.u, v }); const e = s.e, borde = [], dentro = []; for (let k = 0; k < N; k++) if (!e[k]) (V[k].some(c => e[c] === 1) ? borde : dentro).push(k);
+      const num = L.baraja(rango(N).filter(k => e[k] === 1 && p.n[k] && V[k].some(c => !e[c])), r)[0], u = num === undefined ? dentro.slice(0, 3) : V[num].filter(c => !e[c]), con = u.filter(c => m[c]), sin = u.filter(c => !m[c]), lejos = L.baraja((dentro.length > 3 ? dentro : borde).filter(c => !u.includes(c) && !libre.has(c)), r);
+      const vac = lejos.filter(c => !m[c]), lle = lejos.filter(c => m[c]); if (con.length && vac.length >= con.length && (r() < .5 || lle.length < sin.length)) con.forEach((c, q) => { m[c] = false; m[vac[q]] = true; }); else if (sin.length && lle.length >= sin.length && !sin.some(c => libre.has(c))) sin.forEach((c, q) => { m[c] = true; m[lle[q]] = false; }); else { const o = L.baraja(rango(N).filter(c => !libre.has(c) && m[c]), r)[0], d = L.baraja(rango(N).filter(c => !libre.has(c) && !m[c]), r)[0]; m[o] = false; m[d] = true; }
+      cuenta(p); } return null; };
+  // de varias decenas de tableros, el que más se acerca a los puntos del nivel, sin claros enormes que dejen poco por jugar
+  B.genera = (n, semilla) => { const r = L.azar(104729 * n + semilla * 7907), [w, h] = B.TAMANOS[(n - 1) / 10 | 0], t = B.minas(n), meta = B.META(n); let mejor = null, dif = 99;
+    for (let v = 0; v < 36 && dif > .8; v++) { const p = B.genera1(w, h, t, r); if (!p) continue; const e = Array(w * h).fill(0); B.abre(p, e, p.i); const d = Math.abs(p.puntos - meta) + Math.max(0, e.filter(x => x).length / w / h - .42) * 60; if (d < dif) { dif = d; mejor = p; } }
+    return mejor || B.genera(n, semilla + 1e6); };
 
   G.Logica = L; if (typeof module !== 'undefined') module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

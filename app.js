@@ -1,6 +1,6 @@
 {
 const PISTAS = 1; // por partida: una sola, para guardarla hasta que haga falta de verdad
-const VERSION = 13; // el mismo número que en sw.js
+const VERSION = 14; // el mismo número que en sw.js
 const L = Logica, $ = i => document.getElementById(i), DIA = 864e5;
 const svg = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
 const I = {
@@ -13,6 +13,7 @@ const I = {
   vida: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.800S2.800 15.400 2.800 9A5.200 5.200 0 0 1 12 5.900 5.200 5.200 0 0 1 21.200 9c0 6.400-9.200 11.800-9.200 11.800z" fill="currentColor"/></svg>',
   ajustes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.9L10.58 1.9H13.42L13.7 4.9L15.81 5.78L18.14 3.85L20.15 5.86L18.22 8.19L19.1 10.3L22.1 10.58V13.42L19.1 13.7L18.22 15.81L20.15 18.14L18.14 20.15L15.81 18.22L13.7 19.1L13.42 22.1H10.58L10.3 19.1L8.19 18.22L5.86 20.15L3.85 18.14L5.78 15.81L4.9 13.7L1.9 13.42V10.58L4.9 10.3L5.78 8.19L3.85 5.86L5.86 3.85L8.19 5.78zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 0 0 0-7.2z" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
   barras: svg('<path d="M5 20v-6M12 20V9M19 20V4" stroke-width="3.400"/>'),
+  bandera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3.500" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path d="M8 4.200c4-1.700 6.500 1.500 11 .2v8.800c-4.500 1.300-7-1.900-11-.2z" fill="var(--tela,currentColor)"/></svg>', mina: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M2.500 12h19M5.300 5.300l13.400 13.400M18.700 5.300L5.300 18.700" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="12" r="6.400" fill="currentColor"/><circle cx="9.800" cy="9.800" r="1.700" fill="#fff" opacity=".75"/></svg>',
   otro: svg('<path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c1.700 0 2.900-1.100 3.900-2.700M13.600 9.700C14.600 8.100 15.800 7 17.500 7H21M18.500 4.200L21.300 7l-2.800 2.800M18.500 14.200l2.800 2.800-2.800 2.800"/>')
 };
 const ZONA = ['#f9a8c8', '#9cc5f7', '#ecd580', '#a5da95', '#f8b56f', '#c4aaf5', '#86dfdb', '#cbc8d4', '#ec7f73'];
@@ -32,9 +33,9 @@ const marca = (k, b) => { const a = S.res[k]; if (!a || b[1] < a[1] || (b[1] ===
 // [mínimo, máximo, de serie]. Los tres de color se guardan aparte para el día (d) y la noche (n). Los límites mantienen legibles las fichas
 const AJ = { tam: [.42, .64, .53], dbrillo: [.9, .985, .952], dcalidez: [0, .045, .0076], dfondo: [.3, .56, .525], nbrillo: [.825, .95, .88], ncalidez: [0, .05, .014], nfondo: [.2, .5, .355] };
 const claveAj = k => k === 'tam' ? k : (oscuro() ? 'n' : 'd') + k;
-const limpiaAj = a => { const o = {}; for (const k in AJ) if (typeof a?.[k] === 'number' && a[k] >= AJ[k][0] && a[k] <= AJ[k][1]) o[k] = a[k]; if (a?.mano === 'der') o.mano = 'der'; if (a?.info === true) o.info = true; if (a?.pistas === 2 || a?.pistas === 3) o.pistas = a.pistas; return o; };
+const limpiaAj = a => { const o = {}; for (const k in AJ) if (typeof a?.[k] === 'number' && a[k] >= AJ[k][0] && a[k] <= AJ[k][1]) o[k] = a[k]; if (a?.mano === 'der') o.mano = 'der'; if (a?.info === true) o.info = true; if (a?.pistas === 2 || a?.pistas === 3) o.pistas = a.pistas; if (a?.largo === 'm' || a?.largo === 'l') o.largo = a.largo; if (a?.casilla === 'p' || a?.casilla === 'g') o.casilla = a.casilla; return o; };
 const valorAj = k => { const c = claveAj(k); return S.aj[c] ?? AJ[c][2]; }, tope = () => PISTAS > 1 ? PISTAS : S.aj.pistas || PISTAS;
-const viste = () => { const r = document.documentElement, s = r.style; for (const k of ['tam', 'brillo', 'calidez', 'fondo']) s.setProperty('--aj-' + k, valorAj(k)); s.setProperty('--aj-canto', oscuro() ? .186 : .136); s.setProperty('--aj-tinte', oscuro() ? .0149 : .0417); r.dataset.mano = S.aj.mano || 'izq'; r.dataset.info = S.aj.info ? 'si' : 'no'; };
+const viste = () => { const r = document.documentElement, s = r.style; for (const k of ['tam', 'brillo', 'calidez', 'fondo']) s.setProperty('--aj-' + k, valorAj(k)); s.setProperty('--aj-canto', oscuro() ? .186 : .136); s.setProperty('--aj-tinte', oscuro() ? .0149 : .0417); r.dataset.mano = S.aj.mano || 'izq'; r.dataset.info = S.aj.info ? 'si' : 'no'; s.setProperty('--casilla', { p: '35px', g: '49px' }[S.aj.casilla] || '42px'); };
 
 // ------------------------------------------------------------------ retos del día: lunes y martes fáciles, fin de semana difícil
 const NDIA = [2, 0, 0, 1, 1, 1, 2];
@@ -80,9 +81,9 @@ const JUEGOS = {
       const s = L.tango.paso(j.p, j.e); return s && { foco: s.foco, meta: s.celdas, txt: s.txt, haz: () => s.celdas.forEach(c => j.e[c] = s.val) }; } },
 
   fusion: { nombre: 'Sum Up', c: 'light-dark(#ffa64d,#6a3a12)', ct: 'light-dark(#221c33,#ffe8d1)', vivo: 'light-dark(#ffa64d,#ffa64d)', regla: 'Une números iguales hasta dejar uno solo.',
-    ayuda: ['Arrastra un número sobre un vecino <b>con el mismo número</b>: se suman y ocupan la casilla de destino.', 'La casilla de la que sales queda vacía y <b>ya no se puede cruzar</b>. En diagonal no vale.', 'Las fichas <b>+3</b> o <b>×2</b> se unen a cualquier número, pero solo una vez.', 'Ganas cuando queda un único número. También puedes tocar una ficha y luego su vecina.', 'Truco: antes de unir, mira con quién se juntará el resultado. El orden y el sentido importan.'],
+    ayuda: ['Arrastra un número sobre un vecino <b>con el mismo número</b>: se suman y ocupan la casilla de destino.', 'La casilla de la que sales queda vacía y <b>ya no se puede cruzar</b>. En diagonal no vale.', 'Las fichas <b>+3</b> o <b>×2</b> se unen a cualquier número, pero solo una vez. La <b>÷2</b> parte por la mitad, y solo sirve con números pares.', 'Ganas cuando queda un único número. También puedes tocar una ficha y luego su vecina.', 'Truco: antes de unir, mira con quién se juntará el resultado. El orden y el sentido importan.'],
     abre: s => L.fusion.lee(s), nuevo: p => [...p.t], dim: p => [p.w, p.t.length / p.w],
-    pinta: j => j.e.map((v, k) => v ? `<button data-k="${k}" class="${v >= 2000 ? 'por' : v >= 1000 ? 'suma' : 'n' + Math.min(6, 1 + Math.floor(Math.log2(v)))} ${j.sel === k ? 'sel' : ''} ${j.nace === k ? 'nace' : ''}" aria-label="${L.fusion.txt(v)}, fila ${(k / j.p.w | 0) + 1}, columna ${k % j.p.w + 1}">${L.fusion.txt(v)}</button>` : `<div class="hueco" data-k="${k}"></div>`).join(''),
+    pinta: j => j.e.map((v, k) => v ? `<button data-k="${k}" class="${v >= 3000 ? 'entre' : v >= 2000 ? 'por' : v >= 1000 ? 'suma' : 'n' + Math.min(6, 1 + Math.floor(Math.log2(v)))} ${j.sel === k ? 'sel' : ''} ${j.nace === k ? 'nace' : ''}" aria-label="${L.fusion.txt(v)}, fila ${(k / j.p.w | 0) + 1}, columna ${k % j.p.w + 1}">${L.fusion.txt(v)}</button>` : `<div class="hueco" data-k="${k}"></div>`).join(''),
     avance: j => { const n = j.p.t.filter(Boolean).length; return (n - j.e.filter(Boolean).length) / (n - 1); },
     une: (j, a, b) => { const s = a >= 0 && b >= 0 && a !== b && L.fusion.vec(j.p.w, j.e.length, a).includes(b) && L.fusion.une(j.e[a], j.e[b]); if (!s) return false; j.e[a] = 0; j.e[b] = s; j.nace = b; return true; },
     gana: j => { const q = j.e.filter(Boolean); return q.length === 1 && q[0] < 1000; },
@@ -125,7 +126,23 @@ const JUEGOS = {
       if (j.e.f < L.ausente.FASES - 1) j.e = { ...j.e, f: j.e.f + 1, x: [] }; else j.e.fin = true; },
     gana: j => !!j.e.fin,
     sinPista: j => { const F = j.p.fase(j.e); return F.opc.every(n => n === F.falta || j.e.x.includes(n)); },
-    pista: j => { const F = j.p.fase(j.e), q = F.opc.filter(n => n !== F.falta && !j.e.x.includes(n)).slice(0, F.opc.length > 4 ? 2 : 1); if (!q.length) return null; quita(j, 10); j.e.x.push(...q); return { foco: q.map(n => F.nums.indexOf(n)), txt: q.length > 1 ? `El ${q[0]} y el ${q[1]} sí están: los tienes marcados.` : `El ${q[0]} sí está: lo tienes marcado.` }; } }
+    pista: j => { const F = j.p.fase(j.e), q = F.opc.filter(n => n !== F.falta && !j.e.x.includes(n)).slice(0, F.opc.length > 4 ? 2 : 1); if (!q.length) return null; quita(j, 10); j.e.x.push(...q); return { foco: q.map(n => F.nums.indexOf(n)), txt: q.length > 1 ? `El ${q[0]} y el ${q[1]} sí están: los tienes marcados.` : `El ${q[0]} sí está: lo tienes marcado.` }; } },
+
+  minas: { nombre: 'Mines', c: 'light-dark(#6fd6c0,#1c5a4e)', ct: 'light-dark(#221c33,#d6f7ef)', vivo: 'light-dark(#6fd6c0,#6fd6c0)', azar: true, regla: 'Abre todo lo que no sea mina. Siempre se puede deducir.',
+    ayuda: ['Cada número dice <b>cuántas minas lo tocan</b>, también en diagonal. Abre todas las casillas que no tengan mina.', '<b>Nunca hay que adivinar</b>: todos los tableros se resuelven pensando. Si no ves salida, hay una.', 'Toca para abrir y mantén pulsado para poner una bandera. El botón <b>Bandera</b> lo invierte.', 'Toca un número que ya tenga sus banderas y se abre el resto. Si solo le caben minas, las marca todas.', 'Si pisas una mina, se acaba. Puedes repetir ese mismo tablero o pedir otro.', 'Fácil cabe en la pantalla. Media tiene 16 × 16 casillas y Difícil, 16 × 30 con <b>99 minas</b>: arrastra para moverte. El tamaño de las casillas se cambia en Ajustes.', 'Truco: compara dos números vecinos. Lo que le falta a uno suele decir algo del otro.'],
+    abre: (s, n, i) => { if (!s) return L.minas.genera(n, i); const [w, h, i0, m] = s.split(';'), p = { w: +w, h: +h, i: +i0, m: [...m].map(x => x === '1') }, V = L.minas.vec(p.w, p.h); p.t = p.m.filter(Boolean).length; p.n = p.m.map((x, k) => x ? 0 : V[k].filter(c => p.m[c]).length); return p; }, escribe: p => [p.w, p.h, p.i, p.m.map(Number).join('')].join(';'),
+    nuevo: p => { const e = Array(p.w * p.h).fill(0); L.minas.abre(p, e, p.i); return e; }, dim: p => tumbado.matches ? [p.h, p.w] : [p.w, p.h],
+    pinta: j => j.e.map((v, k) => { const { p } = j, m = p.m[k], ve = j.fin && m && v !== 3 ? j.perdida ? v === 2 ? 2 : 4 : 2 : v, n = p.n[k], mal = j.perdida && v === 2 && !m;
+      return `<button data-k="${k}" class="${ve === 1 ? `abi i${[, 0, 2, 1, 3, 4, 5, 6, 7][n] ?? 8}` : ve === 3 ? 'boom' : 'tapa'}${j.malo === k ? ' malo' : ''}${mal ? ' mal' : ''}" aria-label="Fila ${(k / p.w | 0) + 1}, columna ${k % p.w + 1}, ${ve === 1 ? n || 'vacía' : ve === 2 ? 'bandera' : ve > 2 ? 'mina' : 'tapada'}">${ve === 1 ? n ? `<span>${n}</span>` : '' : ve === 2 ? I.bandera : ve > 2 ? I.mina : ''}</button>`; }).join(''),
+    estado: j => [j.hoy ? 'Reto de hoy' : `Nivel ${j.n}`, `<i class="quedan">${I.bandera}</i>${Math.max(0, j.p.t - j.e.filter(v => v > 1).length)}`],
+    avance: j => { const a = e => e.filter(v => v === 1).length, i = j.p.ini ||= a(JUEGOS.minas.nuevo(j.p)); return Math.max(0, a(j.e) - i) / (j.e.length - j.p.t - i); },
+    // «otro»: toque largo, o al revés si está puesto el modo bandera
+    toca: (j, k, otro = false) => { const { p, e } = j, V = L.minas.vec(p.w, p.h)[k], abre = c => { if (p.m[c]) { e[c] = 3; j.golpes.push(c); } else L.minas.abre(p, e, c); }; j.golpes = []; j.toque = k;
+      if (e[k] === 1) { const u = V.filter(c => !e[c]), b = V.filter(c => e[c] > 1).length; if (!u.length || !p.n[k]) return; if (b === p.n[k]) u.forEach(abre); else if (b + u.length === p.n[k]) u.forEach(c => e[c] = 2); return; }
+      if (e[k] === 3) return; if (!!j.bandera !== otro) e[k] = e[k] ? 0 : 2; else if (!e[k]) abre(k); },
+    gana: j => !j.perdida && j.e.every((v, k) => v === 1 || j.p.m[k]),
+    pista: j => { const { p, e } = j, x = e.findIndex((v, k) => v === 2 && !p.m[k]); if (x >= 0) return { foco: [x], txt: 'Esta bandera sobra: aquí no hay mina. Quítala y repasa los números de alrededor.', haz: () => e[x] = 0 };
+      const s = L.minas.paso(p, e); return s && { foco: s.foco, meta: [...s.seguras, ...s.minas], txt: s.txt, haz: () => { s.minas.forEach(c => e[c] = 2); s.seguras.forEach(c => L.minas.abre(p, e, c)); } }; } }
 };
 // cada fallo saca otro tablero de la misma fase: sale de otra semilla, siempre la misma para que la partida se pueda retomar
 const partida = (id, n, i) => { const v = {}, de = r => v[r] ||= L[id].genera(n, i + r * 1000003); return { fases: de(0).fases, fase: e => de(e.r || 0).fases[e.f] }; };
@@ -140,30 +157,34 @@ const cambiaDif = (id, d) => { const v = nivel(id).d; if (v !== d) { S.curso[`g:
 const puntos = p => `<i class="puntos">${[0, 1, 2].map(k => `<u class="${k < p ? 'si' : ''}"></u>`).join('')}</i>`;
 const VIDAS = 3, quedan = e => e.vidas ?? VIDAS;
 const vidas = j => `<i class="vidas" role="img" aria-label="${quedan(j.e)} de ${VIDAS} vidas">${[0, 1, 2].map(k => `<u class="${k < quedan(j.e) ? 'si' : j.cae && k === quedan(j.e) ? 'cae' : ''}">${I.vida}</u>`).join('')}</i>`;
-const elige = (id, n) => { if (JUEGOS[id].limite) return 1 + Math.floor(Math.random() * 1e6); const d = (n - 1) / 10 | 0, w = (n - 1) % 10, g = ORDEN[id][d].slice(w * 10, w * 10 + 10), ult = S.curso['u:' + id], o = g.filter(i => !S.res[`p:${id}:${d}:${i}`] && i !== ult), q = o.length ? o : g.filter(i => i !== ult); return S.curso['u:' + id] = q[Math.random() * q.length | 0]; };
+const elige = (id, n) => { if (JUEGOS[id].limite || JUEGOS[id].azar) return 1 + Math.floor(Math.random() * 1e6); const d = (n - 1) / 10 | 0, w = (n - 1) % 10, g = ORDEN[id][d].slice(w * 10, w * 10 + 10), ult = S.curso['u:' + id], o = g.filter(i => !S.res[`p:${id}:${d}:${i}`] && i !== ult), q = o.length ? o : g.filter(i => i !== ult); return S.curso['u:' + id] = q[Math.random() * q.length | 0]; };
 
 // ------------------------------------------------------------------ dibujo
 const signos = (t, p) => { t.style.overflow = 'visible'; t.querySelectorAll('button').forEach((b, k) => { for (const [a, c] of [['h', p.h], ['v', p.v]]) if (c[k]) b.insertAdjacentHTML('beforeend', `<em class="${a}">${c[k] === 1 ? '=' : '×'}</em>`); }); };
 const pinta = () => { const j = J, g = JUEGOS[j.id], t = $('tablero'), act = t.contains(document.activeElement) ? document.activeElement.dataset.k : null, [w, h] = g.dim(j.p, j.e);
   t.className = 't-' + j.id + (g.hex ? ' hex' : '') + (j.parado ? ' tapado' : '') + (j.cae ? ' fallo' : ''); $('juego').classList.toggle('rapido', !!g.limite); $('inicio').hidden = !j.parado; if (j.parado) { const s = j.t > 0; $('previa').innerHTML = s ? `<b>Fase ${j.e.f + 1} de ${g.fases}</b>Te quedan ${crono(Math.max(0, Math.ceil(g.limite - j.t)))}` : `<b>${g.regla}</b>${g.fases} fases en ${crono(g.limite)}, con tres vidas`; $('empieza').textContent = s ? 'Seguir' : 'Empezar'; }
   $('opciones').hidden = !g.opciones; if (g.opciones) { $('opciones').className = j.parado ? 'tapado' : ''; $('opciones').innerHTML = g.opciones(j); }
-  $('fase').innerHTML = (g.estado ? g.estado(j) : [j.hoy ? 'Reto de hoy' : `Nivel ${j.n}`]).map(x => `<b>${x}</b>`).join('') + (g.estado ? vidas(j) : j.hoy ? '' : puntos(j.fin && j.subio ? 3 : nivel(j.id).p)); reloj();
+  $('fase').innerHTML = (g.estado ? g.estado(j) : [j.hoy ? 'Reto de hoy' : `Nivel ${j.n}`]).map(x => `<b>${x}</b>`).join('') + (g.limite ? vidas(j) : g.estado || j.hoy ? '' : puntos(j.fin && j.subio ? 3 : nivel(j.id).p)); reloj();
   const apl = !g.limite && !!j.ayuda?.haz; const usada = j.pistas >= tope(); $('pista').innerHTML = apl ? I.hecho + '<span>Aplicar</span>' : usada && !g.limite ? '<span>Pista usada</span>' : I.pista + '<span>Pista</span>'; $('pista').setAttribute('aria-label', apl ? 'Aplicar la pista' : usada ? 'Pista usada' : 'Pista'); $('pista').classList.toggle('lista', apl);
   t.style.setProperty('--w', w); t.style.setProperty('--h', h); t.innerHTML = g.pinta(j);
   if (j.id === 'tango') signos(t, j.p); else t.style.overflow = '';
   anima(j, t);
   const q = k => t.querySelector(`[data-k="${k}"]`); if (j.ayuda) { j.ayuda.foco?.forEach(k => q(k)?.classList.add('foco')); j.ayuda.meta?.forEach(k => j.id !== 'fusion' && q(k)?.classList.add('meta')); }
   if (act !== null) q(act)?.focus?.({ preventScroll: true });
-  $('deshacer').disabled = !j.hist.length || j.fin; $('deshacer').hidden = !!g.limite; $('pista').disabled = j.fin || j.parado || (j.pistas >= tope() && !j.ayuda?.haz) || !!g.sinPista?.(j); $('reini').disabled = j.fin || j.parado || (!g.limite && !j.hist.length);
+  $('deshacer').innerHTML = j.id === 'minas' ? I.bandera + '<span>Bandera</span>' : I.deshacer + '<span>Deshacer</span>'; j.id === 'minas' ? $('deshacer').setAttribute('aria-pressed', !!j.bandera) : $('deshacer').removeAttribute('aria-pressed');
+  $('deshacer').disabled = j.id === 'minas' ? j.fin : !j.hist.length || j.fin; $('deshacer').hidden = !!g.limite; $('pista').disabled = j.fin || j.parado || (j.pistas >= tope() && !j.ayuda?.haz) || !!g.sinPista?.(j); $('reini').disabled = j.fin || j.parado || (!g.limite && !j.hist.length);
   const atasco = j.id === 'fusion' && !j.fin && !L.fusion.jugadas(j.e, j.p.w).length;
   $('voz').className = j.ayuda || atasco ? 'habla' : ''; $('txt').textContent = j.ayuda ? j.ayuda.txt : atasco ? 'No quedan uniones posibles. Deshaz y prueba otro orden, o pide una pista.' : j.fin || j.hist.length ? '' : g.regla; j.nace = j.malo = -1; };
 // marca lo que ha cambiado desde el último dibujo para animar solo eso
-const firma = el => el.tagName + el.getAttribute('style') + el.innerHTML + /fuera/.test(el.className);
+const firma = el => (el.closest('.t-reinas,.t-minas') ? el.dataset.k + el.classList.contains('abi') : '') + el.tagName + el.getAttribute('style') + el.innerHTML + /fuera/.test(el.className);
+// lleva la vista a una casilla en los tableros que no caben
+const centra = (k, suave) => { const m = $('marco'), q = $('tablero').querySelector(`[data-k="${k}"]`); if (!q || J?.id !== 'minas') return; const a = m.getBoundingClientRect(), b = q.getBoundingClientRect(); m.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, top: b.top + b.height / 2 - a.top - a.height / 2, behavior: suave && !quieto.matches ? 'smooth' : 'instant' }); };
+const g_ondas = { reinas: '.nuevo.auto', minas: '.nuevo' };
 const anima = (j, t) => { const els = [...t.querySelectorAll('[data-k],.par')], ya = new Set(els.map(firma));
   if (j.entra && !j.parado) { j.entra = false; t.classList.add('entra'); els.forEach((e, i) => e.style.setProperty('--d', Math.round(i / els.length * 260) + 'ms')); }
   else if (j.fin && !j.visto) { j.visto = true; t.classList.add('gana'); els.forEach((e, i) => e.style.setProperty('--d', Math.round(i / els.length * 320) + 'ms')); }
   else if (j.antes) els.forEach(e => { if (!j.antes.has(firma(e))) e.classList.add('nuevo'); });
-  if (j.id === 'reinas' && j.toque >= 0) { const n = j.p.n, [f, c] = [j.toque / n | 0, j.toque % n]; t.querySelectorAll('.nuevo.auto').forEach(e => { const k = +e.dataset.k; e.style.setProperty('--d', Math.max(Math.abs((k / n | 0) - f), Math.abs(k % n - c)) * 32 + 'ms'); }); j.toque = -1; }
+  if (g_ondas[j.id] && j.toque >= 0) { const n = j.p.n?.length ? j.p.w : j.p.n, [f, c] = [j.toque / n | 0, j.toque % n]; t.querySelectorAll(g_ondas[j.id]).forEach(e => { const k = +e.dataset.k; e.style.setProperty('--d', Math.max(Math.abs((k / n | 0) - f), Math.abs(k % n - c)) * 32 + 'ms'); }); j.toque = -1; }
   if (j.id === 'tango') { const l = JUEGOS.tango.llenas(j), cl = l.map(x => x.c.join()); if (j.llenas && !j.fin) l.forEach((x, i) => { if (!j.llenas.includes(cl[i])) x.c.forEach((k, m) => { const e = t.querySelector(`[data-k="${k}"]`); e.classList.add('linea'); e.style.setProperty('--d', m * 40 + 'ms'); }); }); j.llenas = cl; }
   j.antes = ya; };
 const copia = e => JSON.parse(JSON.stringify(e));
@@ -175,7 +196,11 @@ const tras = () => { const j = J; if (!j.fin && JUEGOS[j.id].gana(j)) { j.fin = 
 // ------------------------------------------------------------------ entrada táctil
 let ges = null; const tab = $('tablero');
 tab.addEventListener('pointerdown', e => { if (!J || J.fin || J.parado || ges || e.button) return; const k = casilla(e); if (k < 0) return; if (JUEGOS[J.id].opciones) return; if (JUEGOS[J.id].limite) return rapida(k); ges = { id: e.pointerId, k, u: k, x: e.clientX, y: e.clientY, mov: false, ini: copia(J.e) }; try { tab.setPointerCapture(e.pointerId); } catch { }
-  if (J.id === 'parcelas') traza(k, k); });
+  if (J.id === 'parcelas') traza(k, k); if (J.id === 'minas') { const g = ges, j = J; g.largo = setTimeout(() => { if (ges !== g || J !== j || g.mov) return; g.hecho = true; pisa(g.k, true); }, LARGO[S.aj.largo] || LARGO.c); } });
+const LARGO = { c: 180, m: 280, l: 420 }; // de serie, muy corto: está acostumbrado a marcar así
+// Mines: abre o marca, y si pisa una mina se acaba. No hay deshacer, así que del historial basta saber que se ha jugado
+const pisa = (k, otro) => { const j = J; j.golpes = []; const abiertas = j.e.filter(v => v === 1).length; mueve(() => JUEGOS.minas.toca(j, k, otro)); j.hist = j.hist.slice(-1); if (!j.golpes.length) return;
+  const x = Math.round(abiertas / (j.e.length - j.p.t) * 100); j.fin = j.perdida = j.visto = true; j.ayuda = null; delete S.curso[j.clave]; guarda(); j.malo = j.golpes[0]; pinta(); setTimeout(() => J === j && hoja(`<h2>¡Mina!</h2><p>Llevabas abierto el ${x} % del tablero${j.hoy ? '' : ` del nivel ${j.n}`}, en ${crono(j.t)}.</p>${j.hoy ? '' : '<button class="pri" data-a="otro">Otro tablero</button>'}<button ${j.hoy ? 'class="pri" ' : ''}data-a="mismo">Repetir este tablero</button><button data-a="hub">Volver al inicio</button>`, 'fija'), 1300); };
 // fallo: se pierde una vida y cambia el tablero; sin vidas se retrocede una fase y se recuperan las tres
 const falla = () => { const j = J, e = j.e, v = quedan(e) - 1, atras = v === 0, f = atras ? Math.max(0, e.f - 1) : e.f, m = $('marco').getBoundingClientRect(), bajo = j.malo >= 0 && tab.querySelector(`[data-k="${j.malo}"]`).getBoundingClientRect().top > m.top + m.height * .45;
   j.fallos++; e.vidas = v; j.quieto = j.cae = true; reloj(); pinta();
@@ -188,11 +213,13 @@ const rapida = k => { const j = J, f = j.e.f; if (j.quieto) return; j.ayuda = nu
 $('opciones').addEventListener('click', e => { const n = +e.target.dataset?.n; if (n && J && !J.fin && !J.parado) rapida(n); });
 const traza = (a, b) => { tab.querySelector('.traza')?.remove(); const r = JUEGOS.parcelas.traza(J, a, b); tab.insertAdjacentHTML('beforeend', `<div class="traza" style="${JUEGOS.parcelas.pos(J.p, r)}">${a !== b ? `<b>${L.parcelas.area(r)}</b>` : ''}</div>`); };
 tab.addEventListener('pointermove', e => { if (!ges || !J || e.pointerId !== ges.id) return; const dx = e.clientX - ges.x, dy = e.clientY - ges.y;
+  if (J.id === 'minas') { if (Math.hypot(dx, dy) > 14) ges.mov = true; return; }
   if (J.id === 'fusion') { if (Math.hypot(dx, dy) > 8) ges.mov = true; const f = tab.querySelector(`button[data-k="${ges.k}"]`); if (f && ges.mov) { const m = f.offsetWidth * 1.1, h = Math.abs(dx) > Math.abs(dy), l = v => Math.max(-m, Math.min(m, v)); f.classList.add('va'); f.style.transform = `translate(${h ? l(dx) : 0}px,${h ? 0 : l(dy)}px)`; ges.dir = h ? Math.sign(dx) : Math.sign(dy) * J.p.w; ges.lejos = Math.max(Math.abs(dx), Math.abs(dy)) > f.offsetWidth * .45; } return; }
   const k = casilla(e); if (k < 0 || k === ges.u) return; ges.u = k; 
   if (J.id === 'parcelas') { ges.mov = true; traza(ges.k, k); }
   if (J.id === 'reinas') { if (!ges.mov) { ges.mov = true; ges.val = J.e[ges.k] === 1 ? 0 : 1; if (J.e[ges.k] !== 2) J.e[ges.k] = ges.val; } if (J.e[k] !== 2) J.e[k] = ges.val; pinta(); } });
 const suelta = e => { if (!ges || e.pointerId !== ges.id) return; const g = ges, j = J; ges = null; if (!j) return;
+  if (j.id === 'minas') { clearTimeout(g.largo); if (e.type === 'pointerup' && !g.hecho && !g.mov && !j.fin) pisa(g.k, false); return; }
   if (e.type === 'pointercancel') { j.e = g.ini; pinta(); return; }
   if (j.id === 'reinas') { if (g.mov) { const n = j.e; j.e = g.ini; mueve(() => j.e = n); } else mueve(() => JUEGOS.reinas.toca(j, g.k)); }
   if (j.id === 'tango') mueve(() => casilla(e) === g.k && JUEGOS.tango.toca(j, g.k));
@@ -200,22 +227,22 @@ const suelta = e => { if (!ges || e.pointerId !== ges.id) return; const g = ges,
   if (j.id === 'fusion') { if (g.mov) { j.sel = -1; mueve(() => g.lejos && JUEGOS.fusion.une(j, g.k, g.k + g.dir)); } else tocaFicha(g.k); } };
 const tocaFicha = k => { const j = J, s = j.sel; j.sel = -1; if (s >= 0 && s !== k) { let ok; mueve(() => ok = JUEGOS.fusion.une(j, s, k)); if (!ok && j.e[k]) { j.sel = k; pinta(); } } else { if (s !== k && j.e[k]) j.sel = k; pinta(); } };
 tab.addEventListener('pointerup', suelta); tab.addEventListener('pointercancel', suelta);
-tab.addEventListener('click', e => { if (e.detail || !J || J.fin || J.parado) return; const k = +e.target.closest('[data-k]')?.dataset.k; if (k >= 0 && !JUEGOS[J.id].opciones) JUEGOS[J.id].limite ? rapida(k) : J.id === 'fusion' ? tocaFicha(k) : JUEGOS[J.id].toca && mueve(() => JUEGOS[J.id].toca(J, k)); });
+tab.addEventListener('click', e => { if (e.detail || !J || J.fin || J.parado) return; const k = +e.target.closest('[data-k]')?.dataset.k; if (k >= 0 && !JUEGOS[J.id].opciones) JUEGOS[J.id].limite ? rapida(k) : J.id === 'fusion' ? tocaFicha(k) : J.id === 'minas' ? pisa(k, false) : JUEGOS[J.id].toca && mueve(() => JUEGOS[J.id].toca(J, k)); });
 tab.addEventListener('keydown', e => { const d = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: 0, ArrowRight: 0 }; if (!(e.key in d) || !J) return; e.preventDefault(); const [w] = JUEGOS[J.id].dim(J.p, J.e), k = +document.activeElement.dataset.k + (d[e.key] ? d[e.key] * w : e.key === 'ArrowLeft' ? -1 : 1); tab.querySelector(`button[data-k="${k}"]`)?.focus(); });
 
 // ------------------------------------------------------------------ partida
 const abre = (id, modo, repite) => { const g = JUEGOS[id], hoy = modo === 'hoy', f = fecha(), clave = hoy ? `d:${id}:${f}` : `c:${id}`; let n, d, i;
-  if (hoy) { const q = reto(f); d = q.nv; n = [5, 15, 25][d]; i = g.limite ? +f.replaceAll('-', '') : q.i; }
+  if (hoy) { const q = reto(f); d = q.nv; n = [5, 15, 25][d]; i = g.limite || g.azar ? +f.replaceAll('-', '') : q.i; }
   else ({ n, d } = nivel(id));
   let c = S.curso[clave]; if (c && ((!hoy && c.n !== n) || modo === 'otro')) c = undefined;
   // una partida a medias sobrevive a las actualizaciones: en los de tiempo se conservan fase, vidas y reloj, con tablero nuevo; en los de lógica se guarda el propio tablero (z)
   if (c && g.v && c.e.v !== g.v) c = { ...c, e: { ...c.e, v: g.v, x: [] } };
   if (!hoy) i = c ? c.i : elige(id, n);
   const z = c?.z || (c && id === 'fusion' ? `${d < 2 ? 3 : 4};${c.h?.[0] || c.e}` : PUZLES[id]?.[d][i]);
-  ges = null; const p = g.abre(z, n, i), marca = hoy ? clave : g.limite ? `n:${id}:${n}` : `p:${id}:${d}:${i}`;
-  J = { id, n, d, i, z, clave, marca, hoy, p, e: c ? c.e : g.nuevo(p), hist: c?.h || [], t: c?.t || 0, pistas: c?.p || 0, fallos: c?.m || 0, sel: -1, nace: -1, malo: -1, fin: false, ayuda: null, parado: !!g.limite, entra: true };
+  ges = null; const p = g.abre(z, n, i), marca = hoy ? clave : g.limite || g.azar ? `n:${id}:${n}` : `p:${id}:${d}:${i}`;
+  J = { id, n, d, i, z: g.escribe?.(p) || z, clave, marca, hoy, p, e: c ? c.e : g.nuevo(p), hist: c?.h || [], t: c?.t || 0, pistas: c?.p || 0, fallos: c?.m || 0, sel: -1, nace: -1, malo: -1, fin: false, ayuda: null, parado: !!g.limite, entra: true };
   const s = document.documentElement.style; s.setProperty('--c', g.c); s.setProperty('--ct', g.ct); s.setProperty('--v', g.vivo); s.setProperty('--vt', id === 'tango' ? 'light-dark(#fff,#221c33)' : '#221c33'); $('juego').classList.remove('ganado'); $('fiesta').innerHTML = ''; $('aviso').hidden = true;
-  $('hub').hidden = true; $('juego').hidden = false; reloj(); pinta(); barra(); if (!hoy) salva();
+  $('hub').hidden = true; $('juego').hidden = false; reloj(); pinta(); centra(p.i); barra(); if (!hoy) salva();
   if (hoy && S.res[clave] && !c && !repite) { J.fin = J.visto = true; J.parado = false; J.t = S.res[clave][0]; reloj(); pinta(); hoja(`<h2>Reto de hoy hecho</h2><p>${g.nombre}, en ${crono(J.t)}.</p><button class="pri" data-a="nivel">Jugar en mi nivel</button><button data-a="repite">Repetir el reto</button><button data-a="hub">Volver al inicio</button>`, 'fija'); }
   else if (!S.visto[id]) { S.visto[id] = 1; guarda(); ayuda(); } };
 const quita = (j, s) => { j.t += s; j.menos = { s, hasta: performance.now() + 1100 }; };
@@ -225,11 +252,11 @@ const agotado = () => { const j = J, f = j.e.f + 1; j.fin = true; j.ayuda = null
 $('empieza').onclick = () => { if (!J) return; J.parado = false; ult = performance.now(); pinta(); };
 // reiniciar: en los juegos de lógica vacía el tablero y pone el tiempo a cero, y «Deshacer» lo recupera todo; las pistas usadas siguen contando. En los de tiempo empieza otra vez desde la fase 1
 const reinicia = () => { const j = J; if (!j || $('reini').disabled) return; if (!quieto.matches) $('reini').firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 450, easing: 'cubic-bezier(.3,.9,.3,1)' });
-  if (JUEGOS[j.id].limite) { delete S.curso[j.clave]; j.hoy ? abre(j.id, 'hoy', true) : abre(j.id, 'otro'); return $('empieza').onclick(); }
+  if (JUEGOS[j.id].limite || JUEGOS[j.id].azar) { delete S.curso[j.clave]; j.hoy ? abre(j.id, 'hoy', true) : abre(j.id, 'otro'); return $('empieza').onclick(); }
   const t = j.t; j.t = 0; j.sel = -1; mueve(() => j.e = JUEGOS[j.id].nuevo(j.p)); j.vuelta = { n: j.hist.length, t }; salva(); };
 $('reini').onclick = reinicia;
-$('deshacer').onclick = () => { if (J?.hist.length && !J.fin) { if (J.vuelta?.n === J.hist.length) { J.t += J.vuelta.t; J.vuelta = null; } J.e = J.hist.pop(); J.ayuda = null; J.sel = -1; tras(); } };
-$('pista').onclick = () => { if (!J || J.quieto) return; if (J.ayuda?.haz) return aplica(); if (J.pistas >= tope()) return; const s = JUEGOS[J.id].pista(J); if (!s) { $('voz').className = 'habla'; $('txt').textContent = JUEGOS[J.id].limite ? '' : 'No encuentro una deducción clara desde aquí. Deshaz el último paso y vuelve a pedirla.'; return; } J.pistas++; J.sel = -1; J.ayuda = s; JUEGOS[J.id].limite ? (reloj(), tras()) : pinta(); };
+$('deshacer').onclick = () => { if (J?.id === 'minas') { J.bandera = !J.bandera; return pinta(); } if (J?.hist.length && !J.fin) { if (J.vuelta?.n === J.hist.length) { J.t += J.vuelta.t; J.vuelta = null; } J.e = J.hist.pop(); J.ayuda = null; J.sel = -1; tras(); } };
+$('pista').onclick = () => { if (!J || J.quieto) return; if (J.ayuda?.haz) return aplica(); if (J.pistas >= tope()) return; const s = JUEGOS[J.id].pista(J); if (!s) { $('voz').className = 'habla'; $('txt').textContent = JUEGOS[J.id].limite ? '' : 'No encuentro una deducción clara desde aquí. Deshaz el último paso y vuelve a pedirla.'; return; } J.pistas++; J.sel = -1; J.ayuda = s; JUEGOS[J.id].limite ? (reloj(), tras()) : pinta(); if (J?.ayuda) centra(s.meta?.[0] ?? s.foco[0], true); };
 const aplica = () => { const s = J.ayuda; if (!s) return; if (s.sinHist) { s.haz(); J.ayuda = null; tras(); } else mueve(s.haz); };
 
 // ------------------------------------------------------------------ hojas
@@ -238,6 +265,7 @@ const final = t => /fin|fija/.test(t); let elegido = false;
 const hoja = (h, tipo = '') => { $('hojac').innerHTML = (final(tipo) ? '' : '<i class="asa"></i>') + h.replace('<h2>', '<h2 tabindex="-1" autofocus>'); $('hoja').className = tipo; $('hoja').style.translate = ''; if (!$('hoja').open) $('hoja').showModal(); };
 const ACC = {
   hub: () => ir(''), nivel: () => ir(J.id), otro: () => abre(J.id, 'otro'), hoy: () => ir(J.id + '-hoy'), ayuda: () => ayuda(),
+  mismo: () => { S.curso[J.clave] = { e: JUEGOS[J.id].nuevo(J.p), i: J.i, n: J.n, t: 0, p: J.pistas, m: 0, h: [], z: J.z }; abre(J.id, J.hoy ? 'hoy' : undefined); },
   repite: () => { delete S.curso[J.clave]; J.hoy ? abre(J.id, 'hoy', true) : abre(J.id, 'otro'); },
   luz: () => cambiaLuz(), ajustes: () => ajustes(), progreso: () => progreso(), copia: () => copiaSeg(), pega: () => pega(), recupera: () => recupera(), busca: () => busca()
 };
@@ -259,7 +287,11 @@ const tango = (g, h, v) => ({ p: { g: lista(36, g), h: lista(36, h), v: lista(36
 const caja = (w, h, objs) => ({ w, h, objs: [...objs] }), hexes = (F, vidas = 3) => ({ p: { F, fase() { return this.F; } }, e: { f: 0, x: [], vidas } });
 const GEM = ['🎾', '🔑', '📷', '🎁', '💎', '🧢', '🍪', '🎾', '🎷'], AUS = { w: 3, h: 3, nums: [4, 9, 2, 7, 1, 10, 3, 8, 5], tinta: [0, 1, 2, 3, 4, 5, 0, 1, 2], opc: [3, 6, 9], falta: 6 }, donde = n => AUS.nums.indexOf(n);
 const falla_ = m => j => { j.malo = m; j.cae = true; j.e.vidas = 2; }, otroF = F => j => { j.p.F = F; j.cae = false; j.mala = 0; j.entra = true; };
+const MINI = (() => { const w = 6, h = 4, m = Array.from({ length: 24 }, (_, k) => [3, 11, 19].includes(k)), V = L.minas.vec(w, h); return { w, h, i: 7, t: 3, m, n: m.map((x, k) => x ? 0 : V[k].filter(c => m[c]).length) }; })(), mini = (o = {}) => { const e = Array(24).fill(0); L.minas.abre(MINI, e, 7); Object.assign(e, o); return { p: MINI, e }; }, pulsa_ = (k, otro, ms) => ({ k, haz: j => JUEGOS.minas.toca(j, k, otro), ms });
 const ESCENAS = {
+  minas: [{ txt: 'Cada número dice cuántas minas lo tocan. Mantén pulsado para poner una bandera.', j: () => mini(), pasos: [{ foco: [8], ms: 900 }, pulsa_(3, true, 900)] },
+    { txt: 'Con sus banderas puestas, toca el número y se abre todo lo demás.', j: () => mini({ 3: 2 }), pasos: [pulsa_(8, false, 1200)] },
+    { txt: 'Siempre se puede deducir, sin adivinar. Pero si pisas una mina, se acaba.', j: () => mini({ 3: 2 }), pasos: [{ k: 19, haz: j => { j.e[19] = 3; j.malo = 19; j.fin = j.perdida = j.visto = true; }, ms: 1700 }] }],
   reinas: [{ txt: 'Una reina en cada fila, en cada columna y en cada color.', j: () => ({ p: REINAS4, e: lista(16) }), pasos: [1, 7, 8, 14].map(k => pone(k, 2)) },
     { txt: 'Dos reinas no pueden tocarse, ni siquiera en diagonal.', j: () => ({ p: REINAS4, e: lista(16, { 1: 2 }) }), pasos: [pone(6, 2, 1500), pone(6, 0, 400), pone(7, 2)] },
     { txt: 'Toca una vez para tachar y otra para poner la reina. Arrastra para tachar varias.', j: () => ({ p: REINAS4, e: lista(16) }), pasos: [{ k: [12, 13], haz: j => j.e[12] = j.e[13] = 1 }, pone(1, 1), pone(1, 2)] }],
@@ -282,7 +314,7 @@ const ESCENAS = {
 };
 let sesion = 0; const espera = ms => new Promise(r => setTimeout(r, ms));
 const proyecta = async (id, esc) => { const yo = ++sesion, h = $('hojac'), t = h.querySelector('.lienzo'), d = h.querySelector('.dedo'), x = h.querySelector('.extra'), g = JUEGOS[id], vive = () => yo === sesion && t.isConnected && $('hoja').open; let j;
-  const dibuja = (foco = []) => { const [w, a] = id === 'reinas' ? [4, 4] : id === 'tango' ? [6, 6] : id === 'parcelas' ? [4, 3] : id === 'fusion' ? [3, 1] : [j.p.F.w, j.p.F.h];
+  const dibuja = (foco = []) => { const [w, a] = id === 'reinas' ? [4, 4] : id === 'tango' ? [6, 6] : id === 'parcelas' ? [4, 3] : id === 'minas' ? [j.p.w, j.p.h] : id === 'fusion' ? [3, 1] : [j.p.F.w, j.p.F.h];
     t.className = `lienzo t-${id}${g.hex ? ' hex' : ''}${j.cae ? ' fallo' : ''}`; t.style.setProperty('--w', w); t.style.setProperty('--h', a); t.innerHTML = g.pinta(j); if (id === 'tango') signos(t, j.p); anima(j, t); foco.forEach(k => t.querySelector(`[data-k="${k}"]`)?.classList.add('foco'));
     if (g.hex) x.innerHTML = vidas(j) + (g.opciones ? `<div class="opc">${j.p.F.opc.map(n => `<b data-n="${n}" class="${j.ok === n ? 'bien' : j.mala === n ? 'mala' : ''}">${n}</b>`).join('')}</div>` : ''); j.nace = j.malo = -1; };
   const lleva = (el, ms) => { const a = h.querySelector('.escena').getBoundingClientRect(), b = el.getBoundingClientRect(); d.style.transitionDuration = ms + 'ms'; d.style.translate = `${b.left - a.left + b.width / 2 - 17}px ${b.top - a.top + b.height / 2 - 10}px`; };
@@ -320,10 +352,10 @@ ${J.hoy ? (sig ? '' : '<p>Has completado todos los retos de hoy.</p>') : `${cami
 const coloca = () => { const m = $('marco').getBoundingClientRect(), t = $('tablero'), h = $('hoja'), e = getComputedStyle($('juego')), s = $('juego').style, l = tumbado.matches, B = document.body, ini = l ? parseFloat(e.paddingLeft) : parseFloat(e.paddingTop) - 54,
   hueco = (l ? B.offsetWidth - h.offsetWidth : B.offsetHeight - h.offsetHeight) - 14 - ini, z = Math.max(.35, Math.min(1, hueco / (l ? t.offsetWidth : t.offsetHeight))), d = Math.round(ini + hueco / 2 - (l ? m.left + m.width / 2 : m.top + m.height / 2)) + 'px';
   s.setProperty('--mengua', z); s.setProperty('--corre', l ? d : '0px'); s.setProperty('--sube', l ? '0px' : d); };
-tumbado.addEventListener('change', () => { if (!J) return; J.antes = null; pinta(); if ($('hoja').open && $('hoja').className === 'fin') coloca(); });
+tumbado.addEventListener('change', () => { if (!J) return; J.antes = null; pinta(); centra(J.p.i); if ($('hoja').open && $('hoja').className === 'fin') coloca(); });
 addEventListener('resize', () => { if (J && $('hoja').open && $('hoja').className === 'fin') coloca(); });
 // una sola celebración, con las piezas del propio juego
-const FIESTA = { reinas: k => `<i style="color:${ZONA[k % 8]}">${I.corona}</i>`, tango: k => k % 2 ? I.sol : I.luna, fusion: k => `<i class="ficha" style="background:${['#ffc480', '#ff8c42', '#cf3f3f', '#6b2bf0'][k % 4]}"></i>`, parcelas: k => `<i class="ficha" style="background:${CAMPO[k % 10]};aspect-ratio:${[1, 2, .5][k % 3]}"></i>`, gemelos: (k, j) => { const o = j.p.fases[k % j.p.fases.length].objs; return `<b>${o[k * 7 % o.length]}</b>`; }, ausente: k => `<b class="i${k % 6}">${k % 9 + 1}</b>` };
+const FIESTA = { reinas: k => `<i style="color:${ZONA[k % 8]}">${I.corona}</i>`, tango: k => k % 2 ? I.sol : I.luna, fusion: k => `<i class="ficha" style="background:${['#ffc480', '#ff8c42', '#cf3f3f', '#6b2bf0'][k % 4]}"></i>`, parcelas: k => `<i class="ficha" style="background:${CAMPO[k % 10]};aspect-ratio:${[1, 2, .5][k % 3]}"></i>`, gemelos: (k, j) => { const o = j.p.fases[k % j.p.fases.length].objs; return `<b>${o[k * 7 % o.length]}</b>`; }, ausente: k => `<b class="i${k % 6}">${k % 9 + 1}</b>`, minas: () => `<i style="--tela:#ff6b6b;color:#6fd6c0">${I.bandera}</i>` };
 const fiesta = () => { if (quieto.matches || document.hidden) return; const j = J, t = $('tablero').getBoundingClientRect(), f = $('fiesta'); f.innerHTML = Array.from({ length: 26 }, (_, k) => `<span>${FIESTA[j.id](k, j)}</span>`).join('');
   [...f.children].forEach((e, k) => { const a = k / 26 * 6.283 + Math.random() * .3, r = t.width * (.35 + Math.random() * .4), x = Math.cos(a) * r, y = Math.sin(a) * r * .9 - 70, g = (Math.random() - .5) * 420, o = `translate(${t.left + t.width / 2 - 13}px,${t.top + t.height / 2 - 13}px)`;
     e.animate([{ transform: `${o} scale(.2)`, opacity: 0 }, { transform: `${o} translate(${x * .8}px,${y * .9}px) rotate(${g * .5}deg) scale(1)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.4,0,.8,.6)' }, { transform: `${o} translate(${x * 1.25}px,${y + 420}px) rotate(${g}deg) scale(.8)`, opacity: 0 }], { duration: 1500 + Math.random() * 500, delay: 180 + Math.random() * 90, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' }).finished.then(() => e.remove(), () => { }); }); };
@@ -333,10 +365,10 @@ const ajustes = () => { const des = (k, t) => { const [a, b] = AJ[claveAj(k)]; r
   const op = (id, t, v, os) => `<div class="op"><span id="op-${id}">${t}</span><div class="tramos" role="group" aria-labelledby="op-${id}">${os.map(([x, n]) => `<button data-op="${id}" data-v="${x}" aria-pressed="${x === v}">${n}</button>`).join('')}</div></div>`, y = $('hoja').open && $('hoja').classList.contains('ajustes') ? $('hoja').scrollTop : 0;
   const m = (x, k, c = '') => `<div data-k="m${k}" class="${c}"><span>${x}</span></div>`;
   hoja(`<h2>Ajustes</h2><div class="muestra" aria-hidden="true"><div class="hex t-gemelos">${m('🎾', 0)}${m('🕶️', 1)}${m('🔑', 2)}</div><div class="hex t-ausente">${m(48, 3, 'i0')}${m(7, 4, 'i1')}</div></div>
-<div class="mandos">${des('tam', 'Tamaño')}${des('brillo', 'Brillo')}${des('calidez', 'Calidez')}${des('fondo', 'Fondo')}</div><p>Para Pairs y One Missing. El color se guarda aparte para el día y para la noche.</p>
-<div class="ops">${op('modo', 'Modo', S.modo || '', [['', 'Auto'], ['dia', 'Día'], ['noche', 'Noche']])}${op('mano', 'Botones', S.aj.mano || 'izq', [['izq', 'Izquierda'], ['der', 'Derecha']])}${op('pistas', 'Pistas', String(S.aj.pistas || 1), [['1', '1'], ['2', '2'], ['3', '3']])}${op('info', 'Horizontal', S.aj.info ? 'si' : 'no', [['no', 'Sin datos'], ['si', 'Con datos']])}</div>
+<div class="mandos">${des('tam', 'Tamaño')}${des('brillo', 'Brillo')}${des('calidez', 'Calidez')}${des('fondo', 'Fondo')}</div><p>Para Pairs y One Missing. El color se guarda aparte para el día y para la noche. Casillas y toque largo son de Mines.</p>
+<div class="ops">${op('modo', 'Modo', S.modo || '', [['', 'Auto'], ['dia', 'Día'], ['noche', 'Noche']])}${op('mano', 'Botones', S.aj.mano || 'izq', [['izq', 'Izquierda'], ['der', 'Derecha']])}${op('pistas', 'Pistas', String(S.aj.pistas || 1), [['1', '1'], ['2', '2'], ['3', '3']])}${op('casilla', 'Casillas', S.aj.casilla || 'm', [['p', 'Pequeñas'], ['m', 'Medias'], ['g', 'Grandes']])}${op('largo', 'Toque largo', S.aj.largo || 'c', [['c', 'Corto'], ['m', 'Medio'], ['l', 'Largo']])}${op('info', 'Horizontal', S.aj.info ? 'si' : 'no', [['no', 'Sin datos'], ['si', 'Con datos']])}</div>
 <div class="dos"><button data-op="serie">De serie</button><button class="pri">Listo</button></div>`, 'ajustes' + (J && JUEGOS[J.id].limite ? ' tapa' : '')); $('hoja').scrollTop = y; };
-const fija = (o, v) => { if (o === 'serie') S.aj = {}; else if (o === 'modo') S.modo = v || undefined; else if (o === 'pistas') S.aj.pistas = +v; else if (o === 'info') S.aj.info = v === 'si'; else S.aj.mano = v; S.aj = limpiaAj(S.aj); guarda(); modo(); if (J) pinta(); ajustes(); $('hoja').querySelector(`[data-op="${o}"][data-v="${v}"]`)?.focus({ preventScroll: true }); };
+const fija = (o, v) => { if (o === 'serie') S.aj = {}; else if (o === 'modo') S.modo = v || undefined; else if (o === 'pistas') S.aj.pistas = +v; else if (o === 'info') S.aj.info = v === 'si'; else if (o === 'largo') S.aj.largo = v; else if (o === 'casilla') S.aj.casilla = v; else S.aj.mano = v; S.aj = limpiaAj(S.aj); guarda(); modo(); if (J) pinta(); ajustes(); $('hoja').querySelector(`[data-op="${o}"][data-v="${v}"]`)?.focus({ preventScroll: true }); };
 
 // ------------------------------------------------------------------ copia de seguridad: niveles y marcas en un texto que se puede guardar en Notas
 const progreso = (aviso = '') => hoja(`<h2>Tu progreso</h2><div class="niveles">${Object.entries(JUEGOS).map(([id, g]) => { const q = nivel(id); return `<div><span>${g.nombre}</span><b>Nivel ${q.n}</b>${puntos(q.p)}</div>`; }).join('')}</div><p>${aviso || 'Al actualizar se conserva. No borres el icono para actualizar: se pierde con él.'}</p><div class="dos"><button data-a="pega">Recuperar</button><button class="pri" data-a="copia">Guardar copia</button></div><div class="version"><span>Versión ${VERSION}</span>${registro ? '<button data-a="busca">Buscar actualización</button>' : ''}</div>`);
@@ -365,13 +397,14 @@ const emblema = {
   fusion: () => losa(31, 32, '3', '#ffc480', TIN, -8) + losa(68, 66, '+2', 'light-dark(#2d2a6e,#4d49b0)', '#ffe07a', 7),
   parcelas: () => `<g stroke="${TIN}" stroke-width="4"><rect x="5" y="5" width="56" height="56" rx="10" fill="#ebd07c"/><rect x="65" y="5" width="30" height="90" rx="10" fill="#9ad38b"/><rect x="5" y="65" width="56" height="30" rx="10" fill="#a5d8e6"/></g>` + [[33, 33, 4], [80, 50, 3], [33, 80, 2]].map(([x, y, n]) => num(x, y, n, 20)).join(''),
   gemelos: () => hexa(33, 34, 27) + hexa(67, 66, 27) + [[33, 34], [67, 66]].map(([x, y]) => `<text x="${x}" y="${y + 9.500}" font-size="27" text-anchor="middle">🎾</text>`).join(''),
+  minas: () => [[6, 6, 0], [52, 6, 1], [6, 52, 2], [52, 52, 0]].map(([x, y, t]) => t ? `<rect x="${x}" y="${y}" width="42" height="42" rx="10" fill="light-dark(#f1f4f8,#1b2029)"/>` + num(x + 21, y + 21, t, 26, t === 1 ? 'light-dark(#1f6fe0,#7db4ff)' : 'light-dark(#0b8f5a,#5fd99f)') : `<rect x="${x}" y="${y + 3}" width="42" height="42" rx="10" fill="light-dark(#66758c,#39424f)"/><rect x="${x}" y="${y}" width="42" height="42" rx="10" fill="light-dark(#8b9ab0,#66758b)"/>`).join('') + dentro(I.bandera.replaceAll('currentColor', '#fff').replace('var(--tela,#fff)', '#ff6b6b'), 14, 13, 27),
   ausente: () => hexa(27, 27, 21) + num(27, 27, 4, 24, '#0a68db') + hexa(66, 49, 21, 'fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="6 6"') + num(66, 49, '?', 24, 'currentColor') + hexa(27, 72, 21) + num(27, 72, 6, 24, '#c0264f')
 };
 // el color se gana: en «Niveles» cada pieza se llena según las victorias; en «Hoy», al completar su reto. antesColor recuerda lo último que se vio, para que el color suba a la vista
 // solo cuentan las victorias de verdad: saltar a Difícil no da color
 const antesColor = {}, victorias = id => (nivel(id), S.niv[id].t.reduce((s, [n, p]) => s + (n - 1) * 3 + p, 0)), parte = id => { const v = victorias(id); return v >= 90 ? 1 : v && .1 + .9 * v / 90; };
 const hub = () => { const f = fecha(), hoy = S.vista === 'hoy', ids = Object.keys(JUEGOS), nv = reto(f).nv, hechos = ids.filter(i => S.res[`d:${i}:${f}`]).length, r = racha(), gan = ids.reduce((s, i) => s + victorias(i), 0); $('juego').hidden = true; $('hub').hidden = false; barra();
-  $('racha').textContent = hoy ? (hechos === ids.length ? 'Día completo. Mañana, seis más.' : `${hechos ? `Te ${ids.length - hechos === 1 ? 'queda un reto' : `quedan ${ids.length - hechos} retos`}` : 'Seis retos'}, hoy en ${NIV[nv].toLowerCase()}.`) + (r > 1 ? ` Racha de ${r} días.` : '') : gan ? `${gan} ${gan === 1 ? 'victoria' : 'victorias'}. Cada una sube el color.` : 'Cada victoria sube el color.';
+  $('racha').textContent = hoy ? (hechos === ids.length ? 'Día completo. Mañana, siete más.' : `${hechos ? `Te ${ids.length - hechos === 1 ? 'queda un reto' : `quedan ${ids.length - hechos} retos`}` : 'Siete retos'}, hoy en ${NIV[nv].toLowerCase()}.`) + (r > 1 ? ` Racha de ${r} días.` : '') : gan ? `${gan} ${gan === 1 ? 'victoria' : 'victorias'}. Cada una sube el color.` : 'Cada victoria sube el color.';
   $('bandas').innerHTML = ids.map(id => { const g = JUEGOS[id], v = S.res[`d:${id}:${f}`], q = nivel(id), c = S.curso[hoy ? `d:${id}:${f}` : 'c:' + id], media = c && (hoy ? !v : c.n === q.n) && (g.limite ? c.t > 3 : c.h?.length);
     return `<div class="banda ${id}${antesColor[id] === 1 ? ' todo' : ''}" style="--p:${antesColor[id] ?? 0}"><i class="lleno"></i><svg viewBox="0 0 100 100" aria-hidden="true">${emblema[id]()}</svg><b>${g.nombre}</b><span>${hoy ? v ? `${I.hecho}${crono(v[0])}` : '' : `Nivel ${q.n}${puntos(q.p)}`}${media ? '<em>a medias</em>' : ''}</span><button data-ir="${id}${hoy ? '-hoy' : ''}" aria-label="${g.nombre}, ${hoy ? `reto de hoy${v ? ', hecho' : media ? ', a medias' : ''}` : `nivel ${q.n}${media ? ', a medias' : ''}`}"></button></div>`; }).join('');
   $('vista').innerHTML = [['hoy', `Hoy${hechos ? ` ${hechos}/${ids.length}` : ''}`], ['niveles', 'Niveles']].map(([k, n]) => `<button data-vista="${k}" aria-pressed="${hoy === (k === 'hoy')}">${n}</button>`).join('');
@@ -390,7 +423,7 @@ const ruta = () => { const [id, m] = location.hash.slice(1).split('-'), nuevo = 
   cambia(va).then(() => { const x = banda(viejo); if (x) x.style.viewTransitionName = ''; estrena(); }, () => { }); };
 addEventListener('hashchange', ruta);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (J && !J.fin && !J.parado) { salva(); if (JUEGOS[J.id].limite) { J.parado = true; pinta(); } } } else { if (!$('hub').hidden) hub(); } });
-$('ajustes').innerHTML = I.ajustes; $('ajustes').onclick = () => ajustes(); $('progreso').innerHTML = I.barras; $('progreso').onclick = () => progreso(); $('pausa').innerHTML = I.pausa; $('reini').innerHTML = I.reinicio; $('deshacer').innerHTML = I.deshacer + '<span>Deshacer</span>';
+$('ajustes').innerHTML = I.ajustes; $('ajustes').onclick = () => ajustes(); $('progreso').innerHTML = I.barras; $('progreso').onclick = () => progreso(); $('pausa').innerHTML = I.pausa; $('reini').innerHTML = I.reinicio;
 
 // noche: sigue al sistema, salvo que se elija lo contrario
 const sistema = matchMedia('(prefers-color-scheme:dark)'), oscuro = () => S.modo ? S.modo === 'noche' : sistema.matches;
@@ -400,8 +433,8 @@ const cambiaLuz = () => { const o = !oscuro(); S.modo = o === sistema.matches ? 
 sistema.addEventListener('change', modo);
 // arranque: se tiran los retos sin terminar de otros días y se pide al sistema que no borre el progreso
 S = { ...S, ...lee() }; S.aj = limpiaAj(S.aj); for (const k in S.curso) if (k.startsWith('d:') && !k.endsWith(fecha())) delete S.curso[k];
-// versión 11: los tableros de Fusión son otros, así que sus marcas por tablero ya no valen. Los niveles no se tocan
-if (!(S.ver >= 11)) { for (const k in S.res) if (k.startsWith('p:fusion:')) delete S.res[k]; S.ver = 11; }
+// versiones 11 y 14: los tableros de Sum Up son otros, así que sus marcas por tablero ya no valen. Los niveles no se tocan
+if (!(S.ver >= 14)) { for (const k in S.res) if (k.startsWith('p:fusion:')) delete S.res[k]; S.ver = 14; }
 ruta(); modo(); navigator.storage?.persist?.().catch(() => { });
 // sin conexión. Al volver a la app se mira si hay versión nueva; se estrena en la portada, nunca a mitad de partida
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) { const sw = navigator.serviceWorker, habia = !!sw.controller;
