@@ -1,4 +1,6 @@
 {
+const PISTAS = 1; // por partida: una sola, para guardarla hasta que haga falta de verdad
+const VERSION = 11; // el mismo número que en sw.js
 const L = Logica, $ = i => document.getElementById(i), DIA = 864e5;
 const svg = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${x}>${d}</svg>`;
 const I = {
@@ -9,6 +11,8 @@ const I = {
   pausa: svg('<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="3.400"/>'), ayuda: svg('<circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.400-1.300 1-1.300 1.900M12 17.200v.1"/>'),
   deshacer: svg('<path d="M8 5L4 9l4 4M4.500 9H14a5.500 5.500 0 0 1 0 11h-3"/>'), reinicio: svg('<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/>'), pista: svg('<path d="M9 18h6M10 21.500h4M8.500 14.800A6.500 6.500 0 1 1 15.500 14.800c-.6.500-.8 1-.8 1.700H9.300c0-.7-.2-1.200-.8-1.700z"/>'), hecho: svg('<path d="M4 13l5 5L20 6"/>', 'style="stroke-width:3.400"'),
   vida: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.800S2.800 15.400 2.800 9A5.200 5.200 0 0 1 12 5.900 5.200 5.200 0 0 1 21.200 9c0 6.400-9.200 11.800-9.200 11.800z" fill="currentColor"/></svg>',
+  ajustes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.9L10.58 1.9H13.42L13.7 4.9L15.81 5.78L18.14 3.85L20.15 5.86L18.22 8.19L19.1 10.3L22.1 10.58V13.42L19.1 13.7L18.22 15.81L20.15 18.14L18.14 20.15L15.81 18.22L13.7 19.1L13.42 22.1H10.58L10.3 19.1L8.19 18.22L5.86 20.15L3.85 18.14L5.78 15.81L4.9 13.7L1.9 13.42V10.58L4.9 10.3L5.78 8.19L3.85 5.86L5.86 3.85L8.19 5.78zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 0 0 0-7.2z" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  barras: svg('<path d="M5 20v-6M12 20V9M19 20V4" stroke-width="3.400"/>'),
   otro: svg('<path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c1.700 0 2.900-1.100 3.900-2.700M13.600 9.700C14.600 8.100 15.800 7 17.500 7H21M18.500 4.200L21.300 7l-2.800 2.800M18.500 14.200l2.800 2.800-2.800 2.800"/>')
 };
 const ZONA = ['#f9a8c8', '#9cc5f7', '#ecd580', '#a5da95', '#f8b56f', '#c4aaf5', '#86dfdb', '#cbc8d4', '#ec7f73'];
@@ -18,11 +22,19 @@ const crono = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 const fecha = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // ------------------------------------------------------------------ guardado
-let S = { res: {}, curso: {}, niv: {}, visto: {}, auto: true }, J = null;
+let S = { res: {}, curso: {}, niv: {}, visto: {}, aj: {}, auto: true }, J = null;
 const lee = () => { try { return JSON.parse(localStorage.getItem('recreo')) || {}; } catch { return {}; } };
 const guarda = () => { try { localStorage.setItem('recreo', JSON.stringify(S)); } catch { } };
 // se queda con la mejor marca: menos ayudas y, a igualdad, menos tiempo
 const marca = (k, b) => { const a = S.res[k]; if (!a || b[1] < a[1] || (b[1] === a[1] && b[0] < a[0])) S.res[k] = b; };
+
+// ------------------------------------------------------------------ ajustes: lo que no se toca sigue el valor de serie
+// [mínimo, máximo, de serie]. Los tres de color se guardan aparte para el día (d) y la noche (n). Los límites mantienen legibles las fichas
+const AJ = { tam: [.42, .64, .53], dbrillo: [.9, .985, .952], dcalidez: [0, .045, .0076], dfondo: [.3, .56, .525], nbrillo: [.825, .95, .88], ncalidez: [0, .05, .014], nfondo: [.2, .5, .355] };
+const claveAj = k => k === 'tam' ? k : (oscuro() ? 'n' : 'd') + k;
+const limpiaAj = a => { const o = {}; for (const k in AJ) if (typeof a?.[k] === 'number' && a[k] >= AJ[k][0] && a[k] <= AJ[k][1]) o[k] = a[k]; if (a?.mano === 'der') o.mano = 'der'; if (a?.info === true) o.info = true; if (a?.pistas === 2 || a?.pistas === 3) o.pistas = a.pistas; return o; };
+const valorAj = k => { const c = claveAj(k); return S.aj[c] ?? AJ[c][2]; }, tope = () => PISTAS > 1 ? PISTAS : S.aj.pistas || PISTAS;
+const viste = () => { const r = document.documentElement, s = r.style; for (const k of ['tam', 'brillo', 'calidez', 'fondo']) s.setProperty('--aj-' + k, valorAj(k)); s.setProperty('--aj-canto', oscuro() ? .186 : .136); s.setProperty('--aj-tinte', oscuro() ? .0149 : .0417); r.dataset.mano = S.aj.mano || 'izq'; r.dataset.info = S.aj.info ? 'si' : 'no'; };
 
 // ------------------------------------------------------------------ retos del día: lunes y martes fáciles, fin de semana difícil
 const NDIA = [2, 0, 0, 1, 1, 1, 2];
@@ -84,8 +96,8 @@ const JUEGOS = {
       const s = L.parcelas.paso(p, m); return s && { foco: s.nivel === 2 ? s.foco : [p.pis[s.i].c], txt: s.txt, haz: () => JUEGOS.parcelas.pon(j, s.r) }; } },
 
   gemelos: { nombre: 'Gemelos', c: 'light-dark(#c5b4f6,#40306b)', ct: 'light-dark(#221c33,#ece5ff)', vivo: 'light-dark(#c5b4f6,#c5b4f6)', limite: L.gemelos.LIMITE, fases: L.gemelos.FASES, hex: true, regla: 'Toca un objeto que esté repetido.',
-    ayuda: ['Casi todos los objetos son distintos, pero <b>algunos están repetidos</b>.', 'Toca uno de los dos y la pareja desaparece. Encuentra todas para pasar de fase: <b>se empieza con tres</b> y luego hay más. Al subir de dificultad, el tablero trae más objetos.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada pista resta 10 segundos.', 'Tienes <b>tres vidas</b>. Con cada fallo pierdes una y cambia el tablero. Si las pierdes todas, vuelves a la fase anterior con tres nuevas.', 'Truco: no busques un objeto concreto. Barre por colores y compara solo los que comparten color.'],
-    abre: (s, n, i) => partida('gemelos', n, i), v: 4, nuevo: () => ({ v: 4, f: 0, x: [] }), dim: (p, e) => dimHex(p.fase(e)),
+    ayuda: ['Casi todos los objetos son distintos, pero <b>algunos están repetidos</b>.', 'Toca uno de los dos y la pareja desaparece. Encuentra todas para pasar de fase: <b>se empieza con tres</b> y cada fase trae un tablero mayor.', 'Son <b>cinco fases y dos minutos y medio</b> en total. De serie hay <b>una pista por partida</b> y resta 10 segundos.', 'Tienes <b>tres vidas</b>. Con cada fallo pierdes una y cambia el tablero. Si las pierdes todas, vuelves a la fase anterior con tres nuevas.', 'Truco: no busques un objeto concreto. Barre por colores y compara solo los que comparten color.'],
+    abre: (s, n, i) => partida('gemelos', n, i), v: 5, nuevo: () => ({ v: 5, f: 0, x: [] }), dim: (p, e) => dimHex(p.fase(e)),
     faltan: j => { const a = j.p.fase(j.e).objs; return a.flatMap((v, k) => a.indexOf(v) !== k && !j.e.x.includes(k) ? [[a.indexOf(v), k]] : []); },
     pinta: j => { const F = j.p.fase(j.e); return F.objs.map((v, k) => `<button data-k="${k}" class="${j.e.x.includes(k) ? 'fuera' : ''} ${j.malo === k ? 'malo' : ''}" style="${sitio(F, k)}"><span>${v}</span></button>`).join(''); },
     estado: j => { const n = JUEGOS.gemelos.faltan(j).length; return [`Fase ${j.e.f + 1}/${L.gemelos.FASES}`, n === 1 ? '1 pareja' : `${n} parejas`]; },
@@ -95,8 +107,8 @@ const JUEGOS = {
     pista: j => { const p = JUEGOS.gemelos.faltan(j)[0]; quita(j, 10); return { foco: p, txt: 'Aquí tienes una pareja. Toca cualquiera de las dos.' }; } },
 
   ausente: { nombre: 'Ausente', c: 'light-dark(#73d0f2,#11415a)', ct: 'light-dark(#221c33,#dcf4ff)', vivo: 'light-dark(#73d0f2,#73d0f2)', limite: L.ausente.LIMITE, fases: L.ausente.FASES, hex: true, regla: 'Están todos menos uno. ¿Cuál falta?',
-    ayuda: ['El tablero tiene <b>todos los números del 1 al N, menos uno</b>. Elige abajo el que falta.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada fase trae más números y más opciones.', 'Tienes <b>tres vidas</b>. Con cada fallo pierdes una y 8 segundos, te enseño dónde estaba ese número y cambia el tablero. Si las pierdes todas, vuelves a la fase anterior con tres nuevas.', 'Una pista cuesta 10 segundos y descarta opciones.', 'Truco: no repases el tablero entero. Coge las opciones de una en una y búscalas. Si no quieres saltarte ninguna zona, barre por columnas.'],
-    abre: (s, n, i) => partida('ausente', n, i), v: 3, nuevo: () => ({ v: 3, f: 0, x: [] }), dim: (p, e) => dimHex(p.fase(e)),
+    ayuda: ['El tablero tiene <b>todos los números del 1 al N, menos uno</b>. Elige abajo el que falta.', 'Son <b>cinco fases y dos minutos y medio</b> en total. Cada fase trae más números y más opciones.', 'Tienes <b>tres vidas</b>. Con cada fallo pierdes una y 8 segundos, te enseño dónde estaba ese número y cambia el tablero. Si las pierdes todas, vuelves a la fase anterior con tres nuevas.', 'De serie hay <b>una pista por partida</b>: descarta opciones y resta 10 segundos.', 'Truco: no repases el tablero entero. Coge las opciones de una en una y búscalas. Si no quieres saltarte ninguna zona, barre por columnas.'],
+    abre: (s, n, i) => partida('ausente', n, i), v: 4, nuevo: () => ({ v: 4, f: 0, x: [] }), dim: (p, e) => dimHex(p.fase(e)),
     pinta: j => { const F = j.p.fase(j.e); return F.nums.map((n, k) => `<div data-k="${k}" class="i${F.tinta[k]} ${j.malo === k ? 'malo' : ''}" style="${sitio(F, k)}"><span>${n}</span></div>`).join(''); },
     estado: j => [`Fase ${j.e.f + 1}/${L.ausente.FASES}`, `1 al ${j.p.fase(j.e).N}`],
     opciones: j => j.p.fase(j.e).opc.map(n => `<button data-n="${n}" class="${j.cae && j.mala === n ? 'mala' : ''}" ${j.e.x.includes(n) ? 'disabled' : ''}>${n}</button>`).join(''),
@@ -122,17 +134,18 @@ const vidas = j => `<i class="vidas" role="img" aria-label="${quedan(j.e)} de ${
 const elige = (id, n) => { if (JUEGOS[id].limite) return 1 + Math.floor(Math.random() * 1e6); const d = (n - 1) / 10 | 0, w = (n - 1) % 10, g = ORDEN[id][d].slice(w * 10, w * 10 + 10), ult = S.curso['u:' + id], o = g.filter(i => !S.res[`p:${id}:${d}:${i}`] && i !== ult), q = o.length ? o : g.filter(i => i !== ult); return S.curso['u:' + id] = q[Math.random() * q.length | 0]; };
 
 // ------------------------------------------------------------------ dibujo
+const signos = (t, p) => { t.style.overflow = 'visible'; t.querySelectorAll('button').forEach((b, k) => { for (const [a, c] of [['h', p.h], ['v', p.v]]) if (c[k]) b.insertAdjacentHTML('beforeend', `<em class="${a}">${c[k] === 1 ? '=' : '×'}</em>`); }); };
 const pinta = () => { const j = J, g = JUEGOS[j.id], t = $('tablero'), act = t.contains(document.activeElement) ? document.activeElement.dataset.k : null, [w, h] = g.dim(j.p, j.e);
   t.className = 't-' + j.id + (g.hex ? ' hex' : '') + (j.parado ? ' tapado' : '') + (j.cae ? ' fallo' : ''); $('juego').classList.toggle('rapido', !!g.limite); $('inicio').hidden = !j.parado; if (j.parado) { const s = j.t > 0; $('previa').innerHTML = s ? `<b>Fase ${j.e.f + 1} de ${g.fases}</b>Te quedan ${crono(Math.max(0, Math.ceil(g.limite - j.t)))}` : `<b>${g.regla}</b>${g.fases} fases en ${crono(g.limite)}, con tres vidas`; $('empieza').textContent = s ? 'Seguir' : 'Empezar'; }
   $('opciones').hidden = !g.opciones; if (g.opciones) { $('opciones').className = j.parado ? 'tapado' : ''; $('opciones').innerHTML = g.opciones(j); }
   $('fase').innerHTML = (g.estado ? g.estado(j) : [j.hoy ? 'Reto de hoy' : `Nivel ${j.n}`]).map(x => `<b>${x}</b>`).join('') + (g.estado ? vidas(j) : j.hoy ? '' : puntos(j.fin && j.subio ? 3 : nivel(j.id).p)); reloj();
-  const apl = !g.limite && !!j.ayuda?.haz; $('pista').innerHTML = apl ? I.hecho + '<span>Aplicar</span>' : I.pista + '<span>Pista</span>'; $('pista').classList.toggle('lista', apl);
+  const apl = !g.limite && !!j.ayuda?.haz; const usada = j.pistas >= tope(); $('pista').innerHTML = apl ? I.hecho + '<span>Aplicar</span>' : usada && !g.limite ? '<span>Pista usada</span>' : I.pista + '<span>Pista</span>'; $('pista').setAttribute('aria-label', apl ? 'Aplicar la pista' : usada ? 'Pista usada' : 'Pista'); $('pista').classList.toggle('lista', apl);
   t.style.setProperty('--w', w); t.style.setProperty('--h', h); t.innerHTML = g.pinta(j);
-  if (j.id === 'tango') t.style.overflow = 'visible', t.querySelectorAll('button').forEach((b, k) => { for (const [a, c] of [['h', j.p.h], ['v', j.p.v]]) if (c[k]) b.insertAdjacentHTML('beforeend', `<em class="${a}">${c[k] === 1 ? '=' : '×'}</em>`); }); else t.style.overflow = '';
+  if (j.id === 'tango') signos(t, j.p); else t.style.overflow = '';
   anima(j, t);
   const q = k => t.querySelector(`[data-k="${k}"]`); if (j.ayuda) { j.ayuda.foco?.forEach(k => q(k)?.classList.add('foco')); j.ayuda.meta?.forEach(k => j.id !== 'fusion' && q(k)?.classList.add('meta')); }
   if (act !== null) q(act)?.focus?.({ preventScroll: true });
-  $('deshacer').disabled = !j.hist.length || j.fin; $('deshacer').hidden = !!g.limite; $('pista').disabled = j.fin || j.parado || !!g.sinPista?.(j); $('reini').disabled = j.fin || j.parado || (!g.limite && !j.hist.length);
+  $('deshacer').disabled = !j.hist.length || j.fin; $('deshacer').hidden = !!g.limite; $('pista').disabled = j.fin || j.parado || (j.pistas >= tope() && !j.ayuda?.haz) || !!g.sinPista?.(j); $('reini').disabled = j.fin || j.parado || (!g.limite && !j.hist.length);
   const atasco = j.id === 'fusion' && !j.fin && !L.fusion.jugadas(j.e, j.p.w).length;
   $('voz').className = j.ayuda || atasco ? 'habla' : ''; $('txt').textContent = j.ayuda ? j.ayuda.txt : atasco ? 'No quedan uniones posibles. Deshaz y prueba otro orden, o pide una pista.' : j.fin || j.hist.length ? '' : g.regla; j.nace = j.malo = -1; };
 // marca lo que ha cambiado desde el último dibujo para animar solo eso
@@ -146,8 +159,8 @@ const anima = (j, t) => { const els = [...t.querySelectorAll('[data-k],.par')], 
   j.antes = ya; };
 const copia = e => JSON.parse(JSON.stringify(e));
 const mueve = f => { if (!J || J.fin) return; const a = copia(J.e); f(); if (JSON.stringify(a) !== JSON.stringify(J.e)) { J.hist.push(a); J.ayuda = null; } tras(); };
-const salva = () => { const j = J; if (j.quieto) return; S.curso[j.clave] = { e: j.e, i: j.i, n: j.n, t: Math.round(j.t), p: j.pistas, m: j.fallos, h: j.hist.slice(-60) }; guarda(); };
-const tras = () => { const j = J; if (!j.fin && JUEGOS[j.id].gana(j)) { j.fin = true; j.ayuda = null; delete S.curso[j.clave]; j.previa = S.res[j.marca]; marca(j.marca, [Math.round(j.t), j.pistas + j.fallos]); if (!j.hoy) { j.suma = !!JUEGOS[j.id].limite || j.pistas <= 3; j.subio = j.suma && sube(j.id); } guarda(); pinta(); fiesta(); setTimeout(() => J === j && fin(), 900); return; }
+const salva = () => { const j = J; if (j.quieto) return; S.curso[j.clave] = { e: j.e, i: j.i, n: j.n, t: Math.round(j.t), p: j.pistas, m: j.fallos, h: j.hist.slice(-60), z: j.z }; guarda(); };
+const tras = () => { const j = J; if (!j.fin && JUEGOS[j.id].gana(j)) { j.fin = true; j.ayuda = null; delete S.curso[j.clave]; j.previa = S.res[j.marca]; marca(j.marca, [Math.round(j.t), j.pistas + j.fallos]); if (!j.hoy) j.subio = sube(j.id); guarda(); pinta(); fiesta(); setTimeout(() => J === j && fin(), 900); return; }
   salva(); pinta(); };
 
 // ------------------------------------------------------------------ entrada táctil
@@ -155,14 +168,14 @@ let ges = null; const tab = $('tablero');
 tab.addEventListener('pointerdown', e => { if (!J || J.fin || J.parado || ges || e.button) return; const k = casilla(e); if (k < 0) return; if (JUEGOS[J.id].opciones) return; if (JUEGOS[J.id].limite) return rapida(k); ges = { id: e.pointerId, k, u: k, x: e.clientX, y: e.clientY, mov: false, ini: copia(J.e) }; try { tab.setPointerCapture(e.pointerId); } catch { }
   if (J.id === 'parcelas') traza(k, k); });
 // fallo: se pierde una vida y cambia el tablero; sin vidas se retrocede una fase y se recuperan las tres
-const falla = () => { const j = J, e = j.e, v = quedan(e) - 1, atras = v === 0, f = atras ? Math.max(0, e.f - 1) : e.f, bajo = j.malo >= 0 && parseFloat(tab.querySelector(`[data-k="${j.malo}"]`).style.top) > 45;
+const falla = () => { const j = J, e = j.e, v = quedan(e) - 1, atras = v === 0, f = atras ? Math.max(0, e.f - 1) : e.f, m = $('marco').getBoundingClientRect(), bajo = j.malo >= 0 && tab.querySelector(`[data-k="${j.malo}"]`).getBoundingClientRect().top > m.top + m.height * .45;
   j.fallos++; e.vidas = v; j.quieto = j.cae = true; reloj(); pinta();
-  const a = $('aviso'); a.textContent = !atras ? 'Fallo. Cambia el tablero' : f < e.f ? `Sin vidas. Vuelves a la fase ${f + 1}` : 'Sin vidas. Repites la fase 1'; a.className = bajo ? 'arriba' : ''; a.hidden = false;
+  const a = $('aviso'); a.textContent = !atras ? tumbado.matches ? `Fallo. Te ${v === 1 ? 'queda una vida' : `quedan ${v} vidas`}` : 'Fallo. Cambia el tablero' : f < e.f ? `Sin vidas. Vuelves a la fase ${f + 1}` : 'Sin vidas. Repites la fase 1'; a.className = bajo ? 'arriba' : ''; a.hidden = false;
   setTimeout(() => { if (J !== j) return; a.hidden = true; j.quieto = j.cae = false; if (j.fin) return; j.e = { v: e.v, f, x: [], r: (e.r || 0) + 1, vidas: atras ? VIDAS : v }; j.antes = null; j.entra = true; reloj(); tras(); }, 1200); };
 const rapida = k => { const j = J, f = j.e.f; if (j.quieto) return; j.ayuda = null; if (JUEGOS[j.id].toca(j, k) === 'mal') return falla();
   if (j.e.f === f) { reloj(); return tras(); }
-  j.quieto = true; j.antes = null; const b = JUEGOS[j.id].opciones ? $('opciones').querySelector(`[data-n="${k}"]`) : tab.querySelector(`[data-k="${k}"]`); b?.classList.add('bien'); tab.classList.add('sale'); // fase superada: el tablero se recoge y entra el siguiente
-  setTimeout(() => { j.quieto = false; j.entra = true; if (J === j && !j.fin) { reloj(); tras(); } }, 300); };
+  j.quieto = true; j.antes = null; const b = JUEGOS[j.id].opciones ? $('opciones').querySelector(`[data-n="${k}"]`) : tab.querySelector(`[data-k="${k}"]`); (j.id === 'gemelos' ? [...tab.querySelectorAll('[data-k]:not(.fuera)')].filter(x => x.innerText === b.innerText) : [b]).forEach(x => x?.classList.add('bien')); tab.classList.add('sale'); // fase superada: el tablero se recoge y entra el siguiente
+  setTimeout(() => { j.quieto = false; j.entra = true; if (J === j && !j.fin) { reloj(); tras(); } }, 400); };
 $('opciones').addEventListener('click', e => { const n = +e.target.dataset?.n; if (n && J && !J.fin && !J.parado) rapida(n); });
 const traza = (a, b) => { tab.querySelector('.traza')?.remove(); const r = JUEGOS.parcelas.traza(J, a, b); tab.insertAdjacentHTML('beforeend', `<div class="traza" style="${JUEGOS.parcelas.pos(J.p, r)}">${a !== b ? `<b>${L.parcelas.area(r)}</b>` : ''}</div>`); };
 tab.addEventListener('pointermove', e => { if (!ges || !J || e.pointerId !== ges.id) return; const dx = e.clientX - ges.x, dy = e.clientY - ges.y;
@@ -185,10 +198,13 @@ tab.addEventListener('keydown', e => { const d = { ArrowUp: -1, ArrowDown: 1, Ar
 const abre = (id, modo, repite) => { const g = JUEGOS[id], hoy = modo === 'hoy', f = fecha(), clave = hoy ? `d:${id}:${f}` : `c:${id}`; let n, d, i;
   if (hoy) { const q = reto(f); d = q.nv; n = [5, 15, 25][d]; i = g.limite ? +f.replaceAll('-', '') : q.i; }
   else ({ n, d } = nivel(id));
-  let c = S.curso[clave]; if (c && ((g.v && c.e.v !== g.v) || (!hoy && c.n !== n) || modo === 'otro')) c = undefined;
+  let c = S.curso[clave]; if (c && ((!hoy && c.n !== n) || modo === 'otro')) c = undefined;
+  // una partida a medias sobrevive a las actualizaciones: en los de tiempo se conservan fase, vidas y reloj, con tablero nuevo; en los de lógica se guarda el propio tablero (z)
+  if (c && g.v && c.e.v !== g.v) c = { ...c, e: { ...c.e, v: g.v, x: [] } };
   if (!hoy) i = c ? c.i : elige(id, n);
-  ges = null; const p = g.abre(PUZLES[id]?.[d][i], n, i), marca = hoy ? clave : g.limite ? `n:${id}:${n}` : `p:${id}:${d}:${i}`;
-  J = { id, n, d, i, clave, marca, hoy, p, e: c ? c.e : g.nuevo(p), hist: c?.h || [], t: c?.t || 0, pistas: c?.p || 0, fallos: c?.m || 0, sel: -1, nace: -1, malo: -1, fin: false, ayuda: null, parado: !!g.limite, entra: true };
+  const z = c?.z || (c && id === 'fusion' ? `${d < 2 ? 3 : 4};${c.h?.[0] || c.e}` : PUZLES[id]?.[d][i]);
+  ges = null; const p = g.abre(z, n, i), marca = hoy ? clave : g.limite ? `n:${id}:${n}` : `p:${id}:${d}:${i}`;
+  J = { id, n, d, i, z, clave, marca, hoy, p, e: c ? c.e : g.nuevo(p), hist: c?.h || [], t: c?.t || 0, pistas: c?.p || 0, fallos: c?.m || 0, sel: -1, nace: -1, malo: -1, fin: false, ayuda: null, parado: !!g.limite, entra: true };
   const s = document.documentElement.style; s.setProperty('--c', g.c); s.setProperty('--ct', g.ct); s.setProperty('--v', g.vivo); s.setProperty('--vt', id === 'tango' ? 'light-dark(#fff,#221c33)' : '#221c33'); $('juego').classList.remove('ganado'); $('fiesta').innerHTML = ''; $('aviso').hidden = true;
   $('hub').hidden = true; $('juego').hidden = false; reloj(); pinta(); barra(); if (!hoy) salva();
   if (hoy && S.res[clave] && !c && !repite) { J.fin = J.visto = true; J.parado = false; J.t = S.res[clave][0]; reloj(); pinta(); hoja(`<h2>Reto de hoy hecho</h2><p>${g.nombre}, en ${crono(J.t)}.</p><button class="pri" data-a="nivel">Jugar en mi nivel</button><button data-a="repite">Repetir el reto</button><button data-a="hub">Volver al inicio</button>`, 'fija'); }
@@ -204,7 +220,7 @@ const reinicia = () => { const j = J; if (!j || $('reini').disabled) return; if 
   const t = j.t; j.t = 0; j.sel = -1; mueve(() => j.e = JUEGOS[j.id].nuevo(j.p)); j.vuelta = { n: j.hist.length, t }; salva(); };
 $('reini').onclick = reinicia;
 $('deshacer').onclick = () => { if (J?.hist.length && !J.fin) { if (J.vuelta?.n === J.hist.length) { J.t += J.vuelta.t; J.vuelta = null; } J.e = J.hist.pop(); J.ayuda = null; J.sel = -1; tras(); } };
-$('pista').onclick = () => { if (!J || J.quieto) return; if (J.ayuda?.haz) return aplica(); const s = JUEGOS[J.id].pista(J); if (!s) { $('voz').className = 'habla'; $('txt').textContent = JUEGOS[J.id].limite ? '' : 'No encuentro una deducción clara desde aquí. Deshaz el último paso y vuelve a pedirla.'; return; } J.pistas++; J.sel = -1; J.ayuda = s; JUEGOS[J.id].limite ? (reloj(), tras()) : pinta(); };
+$('pista').onclick = () => { if (!J || J.quieto) return; if (J.ayuda?.haz) return aplica(); if (J.pistas >= tope()) return; const s = JUEGOS[J.id].pista(J); if (!s) { $('voz').className = 'habla'; $('txt').textContent = JUEGOS[J.id].limite ? '' : 'No encuentro una deducción clara desde aquí. Deshaz el último paso y vuelve a pedirla.'; return; } J.pistas++; J.sel = -1; J.ayuda = s; JUEGOS[J.id].limite ? (reloj(), tras()) : pinta(); };
 const aplica = () => { const s = J.ayuda; if (!s) return; if (s.sinHist) { s.haz(); J.ayuda = null; tras(); } else mueve(s.haz); };
 
 // ------------------------------------------------------------------ hojas
@@ -214,9 +230,9 @@ const hoja = (h, tipo = '') => { $('hojac').innerHTML = (final(tipo) ? '' : '<i 
 const ACC = {
   hub: () => ir(''), nivel: () => ir(J.id), otro: () => abre(J.id, 'otro'), hoy: () => ir(J.id + '-hoy'), ayuda: () => ayuda(),
   repite: () => { delete S.curso[J.clave]; J.hoy ? abre(J.id, 'hoy', true) : abre(J.id, 'otro'); },
-  luz: () => cambiaLuz()
+  luz: () => cambiaLuz(), ajustes: () => ajustes(), progreso: () => progreso(), copia: () => copiaSeg(), pega: () => pega(), recupera: () => recupera(), busca: () => busca()
 };
-$('hoja').onclick = e => { const b = e.target.closest('button'); if (e.target === $('hoja') && !final($('hoja').className)) return $('hoja').close(); if (!b) return; const { a, d, ir: x } = b.dataset; if (a === 'luz') { cambiaLuz(); return b.setAttribute('aria-checked', oscuro()); } elegido = true; $('hoja').close(); if (d) { cambiaDif(J.id, +d); J.hoy ? ir(J.id) : abre(J.id); } else if (x) ir(x); else ACC[a]?.(); };
+$('hoja').onclick = e => { const b = e.target.closest('button'); if (e.target === $('hoja') && !final($('hoja').className)) return $('hoja').close(); if (!b) return; const { a, d, ir: x } = b.dataset; if (b.dataset.esc) { ayuda(+b.dataset.esc); return $('hojac').querySelector('.pri').focus({ preventScroll: true }); } if (b.dataset.op) return fija(b.dataset.op, b.dataset.v); if (a === 'luz') { cambiaLuz(); return b.setAttribute('aria-checked', oscuro()); } elegido = true; $('hoja').close(); if (d) { cambiaDif(J.id, +d); J.hoy ? ir(J.id) : abre(J.id); } else if (x) ir(x); else ACC[a]?.(); };
 { const h = $('hoja'); let y0 = null, id;
   h.addEventListener('pointerdown', e => { if (final(h.className) || !e.target.closest('.asa,h2')) return; y0 = e.clientY; id = e.pointerId; h.setPointerCapture(id); h.style.transition = 'none'; });
   h.addEventListener('pointermove', e => { if (y0 !== null && e.pointerId === id) h.style.translate = `0 ${Math.max(0, e.clientY - y0)}px`; });
@@ -224,20 +240,71 @@ $('hoja').onclick = e => { const b = e.target.closest('button'); if (e.target ==
   h.addEventListener('pointerup', suelta); h.addEventListener('pointercancel', suelta); }
 $('hoja').addEventListener('cancel', e => { if (final($('hoja').className)) e.preventDefault(); });
 $('hoja').addEventListener('close', () => { ult = performance.now(); if (!elegido && J?.fin && final($('hoja').className)) ir(''); elegido = false; });
-$('hoja').onchange = e => { if (e.target.id === 'auto') { S.auto = e.target.checked; guarda(); pinta(); } };
-const ayuda = () => hoja(`<h2>${JUEGOS[J.id].nombre}</h2><ul>${JUEGOS[J.id].ayuda.map(x => `<li>${x}</li>`).join('')}</ul>${J.id === 'reinas' ? `<label><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}>Tachar automáticamente lo que ataca cada reina</label>` : ''}<button class="pri">Entendido</button>`);
+$('hoja').oninput = e => { const k = e.target.dataset.aj; if (!k) return; S.aj[claveAj(k)] = +e.target.value; viste(); };
+$('hoja').onchange = e => { if (e.target.dataset.aj) { guarda(); if (!$('hub').hidden || J) barra(); } if (e.target.id === 'auto') { S.auto = e.target.checked; guarda(); pinta(); } };
+// ------------------------------------------------------------------ cómo se juega: escenas que se juegan solas, dibujadas con el mismo código que la partida
+// paso: k, casilla que toca el dedo, o [de, a] si arrastra; op, respuesta que toca; haz, lo que cambia; foco, casillas que señala; ms, cuánto se queda
+const lista = (n, o = {}) => Array.from({ length: n }, (_, k) => o[k] || 0), pone = (k, v, ms) => ({ k, haz: j => j.e[k] = v, ms });
+const REINAS4 = { n: 4, reg: [0, 0, 0, 1, 2, 0, 1, 1, 2, 2, 3, 1, 2, 3, 3, 3] }, TERRENO = { w: 4, h: 3, pis: [{ c: 5, n: 4, f: 1 }, { c: 7, n: 3, f: 2 }, { c: 2, n: 2, f: 0 }, { c: 9, n: 3, f: 3 }] };
+const tango = (g, h, v) => ({ p: { g: lista(36, g), h: lista(36, h), v: lista(36, v) }, e: lista(36, g) }), traza_ = (a, b, r, ms) => ({ k: [a, b], haz: j => JUEGOS.parcelas.pon(j, r), ms }), une = (a, b, ms) => ({ k: [a, b], haz: j => JUEGOS.fusion.une(j, a, b), ms });
+const caja = (w, h, objs) => ({ w, h, objs: [...objs] }), hexes = (F, vidas = 3) => ({ p: { F, fase() { return this.F; } }, e: { f: 0, x: [], vidas } });
+const GEM = ['🎾', '🔑', '📷', '🎁', '💎', '🧢', '🍪', '🎾', '🎷'], AUS = { w: 3, h: 3, nums: [4, 9, 2, 7, 1, 10, 3, 8, 5], tinta: [0, 1, 2, 3, 4, 5, 0, 1, 2], opc: [3, 6, 9], falta: 6 }, donde = n => AUS.nums.indexOf(n);
+const falla_ = m => j => { j.malo = m; j.cae = true; j.e.vidas = 2; }, otroF = F => j => { j.p.F = F; j.cae = false; j.mala = 0; j.entra = true; };
+const ESCENAS = {
+  reinas: [{ txt: 'Una reina en cada fila, en cada columna y en cada color.', j: () => ({ p: REINAS4, e: lista(16) }), pasos: [1, 7, 8, 14].map(k => pone(k, 2)) },
+    { txt: 'Dos reinas no pueden tocarse, ni siquiera en diagonal.', j: () => ({ p: REINAS4, e: lista(16, { 1: 2 }) }), pasos: [pone(6, 2, 1500), pone(6, 0, 400), pone(7, 2)] },
+    { txt: 'Toca una vez para tachar y otra para poner la reina. Arrastra para tachar varias.', j: () => ({ p: REINAS4, e: lista(16) }), pasos: [{ k: [12, 13], haz: j => j.e[12] = j.e[13] = 1 }, pone(1, 1), pone(1, 2)] }],
+  tango: [{ txt: 'Cada fila y cada columna lleva tres soles y tres lunas.', j: () => tango({ 12: 1, 14: 2, 17: 2 }), pasos: [pone(13, 1), pone(15, 1), pone(16, 2)] },
+    { txt: 'Nunca tres iguales seguidos, ni de lado ni hacia abajo.', j: () => tango({ 8: 2, 14: 2 }), pasos: [pone(20, 2, 1500), pone(20, 1)] },
+    { txt: 'El signo = une dos iguales. El signo ×, dos distintas.', j: () => tango({ 14: 1, 20: 2 }, { 14: 1, 20: 2 }), pasos: [pone(15, 1), pone(21, 1)] },
+    { txt: 'Toca una vez para el sol, dos para la luna y tres para borrar.', j: () => tango({}), pasos: [pone(14, 1), pone(14, 2), pone(14, 0)] }],
+  fusion: [{ txt: 'Arrastra un número sobre otro igual y se suman. Ganas cuando queda uno solo.', j: () => ({ p: { w: 3 }, e: [2, 2, 4] }), pasos: [une(0, 1), une(1, 2)] },
+    { txt: 'Las fichas + y × se unen a cualquier número, una sola vez.', j: () => ({ p: { w: 3 }, e: [3, 1002, 5] }), pasos: [une(0, 1), une(1, 2)] },
+    { txt: 'Los huecos no se pueden cruzar: mira hacia dónde arrastras.', j: () => ({ p: { w: 3 }, e: [4, 2, 2] }), pasos: [une(1, 2, 700), { k: [0, 1], choca: true, ms: 900 }, { haz: j => j.e = [4, 2, 2], ms: 700 }, une(2, 1), une(0, 1)] }],
+  parcelas: [{ txt: 'Divide el terreno en rectángulos, con una sola pista en cada uno.', j: () => ({ p: TERRENO, e: [] }), pasos: [traza_(0, 5, [0, 0, 1, 1]), traza_(3, 11, [0, 3, 2, 3]), traza_(2, 6, [0, 2, 1, 2]), traza_(8, 10, [2, 0, 2, 2])] },
+    { txt: 'El número dice cuántas casillas ocupa. Si no lo hay, lo deduces tú.', j: () => ({ p: TERRENO, e: [] }), pasos: [traza_(1, 5, [0, 1, 1, 1], 1500), traza_(0, 5, [0, 0, 1, 1])] },
+    { txt: 'La forma de la pista también cuenta: cuadrada, alta o ancha. La redonda vale para todas.', j: () => ({ p: TERRENO, e: [] }), pasos: [{ foco: [7], ms: 700 }, traza_(3, 11, [0, 3, 2, 3]), { foco: [9], ms: 700 }, traza_(8, 10, [2, 0, 2, 2]), { foco: [2], ms: 700 }, traza_(2, 6, [0, 2, 1, 2])] }],
+  gemelos: [{ txt: 'Hay objetos repetidos. Toca uno y la pareja desaparece.', j: () => hexes(caja(3, 3, GEM)), pasos: [{ k: 7, haz: j => j.e.x.push(0, 7) }] },
+    { txt: 'Si fallas, pierdes una vida y cambia el tablero.', j: () => hexes(caja(3, 3, GEM)), pasos: [{ k: 4, haz: falla_(4), ms: 1300 }, { haz: otroF(caja(3, 3, ['💻', '🎃', '🎲', '🎁', '🔑', '🎃', '🕶️', '🍿', '⚙️'])), ms: 900 }] },
+    { txt: 'Son cinco fases en dos minutos y medio, y cada una trae más objetos.', j: () => hexes(caja(3, 2, GEM)), pasos: [{ haz: otroF(caja(4, 3, [...GEM, '📦', '💻', '🎃'])), ms: 900 }, { haz: otroF(caja(6, 4, [...GEM, '📦', '💻', '🎃', '🎲', '🧲', '✂️', '🍿', '🧶', '🛹', '🔋', '🎨', '💌', '🐚', '🎤', '📚'])), ms: 900 }] }],
+  ausente: [{ txt: 'Están todos los números del 1 al 10 menos uno. Toca abajo el que falta.', j: () => hexes(AUS), pasos: [...[1, 2, 3, 4, 5, 7].map(n => ({ foco: [donde(n)], ms: 420 })), { op: 6, haz: j => j.ok = 6 }] },
+    { txt: 'Si fallas, te enseño dónde estaba ese número, pierdes una vida y cambia el tablero.', j: () => hexes(AUS), pasos: [{ op: 3, haz: j => { falla_(donde(3))(j); j.mala = 3; }, ms: 1500 }] },
+    { txt: 'Truco: busca las respuestas en el tablero, una por una. La que no encuentres es la buena.', j: () => hexes(AUS), pasos: [{ op: 3, solo: true, foco: [donde(3)], ms: 800 }, { op: 9, solo: true, foco: [donde(9)], ms: 800 }, { op: 6, haz: j => j.ok = 6 }] }]
+};
+let sesion = 0; const espera = ms => new Promise(r => setTimeout(r, ms));
+const proyecta = async (id, esc) => { const yo = ++sesion, h = $('hojac'), t = h.querySelector('.lienzo'), d = h.querySelector('.dedo'), x = h.querySelector('.extra'), g = JUEGOS[id], vive = () => yo === sesion && t.isConnected && $('hoja').open; let j;
+  const dibuja = (foco = []) => { const [w, a] = id === 'reinas' ? [4, 4] : id === 'tango' ? [6, 6] : id === 'parcelas' ? [4, 3] : id === 'fusion' ? [3, 1] : [j.p.F.w, j.p.F.h];
+    t.className = `lienzo t-${id}${g.hex ? ' hex' : ''}${j.cae ? ' fallo' : ''}`; t.style.setProperty('--w', w); t.style.setProperty('--h', a); t.innerHTML = g.pinta(j); if (id === 'tango') signos(t, j.p); anima(j, t); foco.forEach(k => t.querySelector(`[data-k="${k}"]`)?.classList.add('foco'));
+    if (g.hex) x.innerHTML = vidas(j) + (g.opciones ? `<div class="opc">${j.p.F.opc.map(n => `<b data-n="${n}" class="${j.ok === n ? 'bien' : j.mala === n ? 'mala' : ''}">${n}</b>`).join('')}</div>` : ''); j.nace = j.malo = -1; };
+  const lleva = (el, ms) => { const a = h.querySelector('.escena').getBoundingClientRect(), b = el.getBoundingClientRect(); d.style.transitionDuration = ms + 'ms'; d.style.translate = `${b.left - a.left + b.width / 2 - 17}px ${b.top - a.top + b.height / 2 - 10}px`; };
+  const pieza = k => t.querySelector(`[data-k="${k}"]`);
+  for (;;) { j = { id, sel: -1, nace: -1, malo: -1, toque: -1, hist: [], fin: false, ...esc.j() }; dibuja(); d.classList.remove('se-ve'); lleva(h.querySelector('.escena'), 0);
+    // con «Reducir movimiento», solo el resultado
+    if (quieto.matches) { for (const q of esc.pasos) if (!q.choca) q.haz?.(j); return dibuja(); }
+    await espera(800); for (const q of esc.pasos) { if (!vive()) return; const [a, b] = Array.isArray(q.k) ? q.k : [q.k], el = q.op ? x.querySelector(`[data-n="${q.op}"]`) : a === undefined ? null : pieza(a);
+      if (el) { lleva(el, 420); d.classList.add('se-ve'); await espera(460); if (!vive()) return; if (!q.solo) d.classList.add('pulsa'); await espera(130); if (!vive()) return;
+        if (b !== undefined) { const f = id === 'fusion' && pieza(a), r = q.choca ? .32 : 1; lleva(pieza(b), 420); if (f) { const c = pieza(b).getBoundingClientRect(), e = f.getBoundingClientRect(); f.style.transition = 'transform .42s'; f.classList.add('va'); f.style.transform = `translate(${(c.left - e.left) * r}px,${(c.top - e.top) * r}px)`; } await espera(440); if (!vive()) return; if (q.choca) { f.style.transform = ''; f.classList.remove('va'); f.classList.add('no'); } } }
+      else d.classList.remove('se-ve');
+      q.haz?.(j); if (!q.choca) dibuja(q.foco); d.classList.remove('pulsa', 'se-ve'); await espera(q.ms || 800); } // el dedo se retira para no tapar lo que ha hecho
+    if (!vive()) return; d.classList.remove('se-ve'); await espera(1500); if (!vive()) return; } };
+const ayuda = (n = 0) => { const id = J.id, g = JUEGOS[id], E = ESCENAS[id], ult = n === E.length - 1, abierto = $('hojac').querySelector('.mas')?.open;
+  hoja(`<h2>${g.nombre}</h2><div class="escena${g.hex ? ' con' : ''}" inert><div class="cuadro"><div class="lienzo"></div></div>${g.hex ? '<div class="extra"></div>' : ''}<i class="dedo"></i></div><p class="pie" aria-live="polite">${E[n].txt}</p><div class="pasos" role="img" aria-label="${n + 1} de ${E.length}">${E.map((_, k) => `<u class="${k === n ? 'si' : ''}"></u>`).join('')}</div>
+<div class="dos">${n ? `<button data-esc="${n - 1}">Atrás</button>` : '<button>Saltar</button>'}${ult ? '<button class="pri">¡A jugar!</button>' : `<button class="pri" data-esc="${n + 1}">Siguiente</button>`}</div>
+<details class="mas" ${abierto ? 'open' : ''}><summary>Más detalles</summary><ul>${g.ayuda.map(x => `<li>${x}</li>`).join('')}</ul>${id === 'reinas' ? `<label><input type="checkbox" id="auto" ${S.auto ? 'checked' : ''}>Tachar automáticamente lo que ataca cada reina</label>` : ''}</details>`, 'guia' + (g.limite ? ' tapa' : '')); proyecta(id, E[n]); };
+// también se pasa de escena deslizando el dedo
+{ let x0 = null; $('hoja').addEventListener('pointerdown', e => x0 = $('hoja').classList.contains('guia') && !e.target.closest('button,.mas,h2') ? e.clientX : null); $('hoja').addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) $('hojac').querySelector(dx < 0 ? '.pri[data-esc]' : 'button:not(.pri)[data-esc]')?.click(); }); }
 // el tramo de diez niveles en el que estás, con el actual marcado
 const camino = q => { const b = (q.n - 1) / 10 | 0; return `<div class="nv"><b>Nivel ${q.n}</b>${puntos(q.p)}</div><div class="camino" role="img" aria-label="Nivel ${q.n} de 30">${Array.from({ length: 10 }, (_, k) => { const n = b * 10 + k + 1; return `<u class="${n < q.n ? 'si' : n === q.n ? 'aqui' : ''}">${n}</u>`; }).join('')}</div>`; };
 const faltan = q => q.n === 30 && q.p === 3 ? 'Has completado los treinta niveles.' : `${3 - q.p === 1 ? 'Te falta una victoria' : `Te faltan ${['', '', 'dos', 'tres'][3 - q.p]} victorias`} para ${q.n === 30 ? 'completarlo' : `el nivel ${q.n + 1}`}.`;
 const fila = (a, icono, txt, x = '') => `<button data-a="${a}" ${x}>${icono}<span>${txt}</span></button>`;
-const pausa = () => { const j = J, g = JUEGOS[j.id], q = nivel(j.id); hoja(`<h2>${g.nombre}</h2>${j.hoy ? `<p>Reto de hoy, dificultad ${NIV[j.d].toLowerCase()}.</p>` : `<div class="tramos" role="group" aria-label="Dificultad">${NIV.map((n, k) => `<button data-d="${k}" aria-pressed="${k === q.d}">${n}</button>`).join('')}</div>${camino(q)}<p>${faltan(q)}${g.limite ? '' : ' Solo cuentan las partidas con tres pistas o menos.'}</p>`}
-<div class="filas">${j.hoy ? fila('nivel', I.otro, 'Jugar en mi nivel') : fila('otro', I.otro, 'Otro tablero')}${fila('ayuda', I.ayuda, 'Cómo se juega')}${fila('luz', I.noche, 'Modo noche', `role="switch" aria-checked="${oscuro()}"`)}</div>
+const pausa = () => { const j = J, g = JUEGOS[j.id], q = nivel(j.id), v = quedan(j.e); hoja(`<h2>${g.nombre}</h2>${g.limite ? `<p>Fase ${j.e.f + 1} de ${g.fases}. Te quedan ${crono(Math.max(0, Math.ceil(g.limite - j.t)))} y ${v === 1 ? 'una vida' : `${v} vidas`}.</p>` : ''}${j.hoy ? `<p>Reto de hoy, dificultad ${NIV[j.d].toLowerCase()}.</p>` : `<div class="tramos" role="group" aria-label="Dificultad">${NIV.map((n, k) => `<button data-d="${k}" aria-pressed="${k === q.d}">${n}</button>`).join('')}</div>${camino(q)}<p>${faltan(q)}</p>`}
+<div class="filas">${j.hoy ? fila('nivel', I.otro, 'Jugar en mi nivel') : fila('otro', I.otro, 'Otro tablero')}${fila('ayuda', I.ayuda, 'Cómo se juega')}${fila('luz', I.noche, 'Modo noche', `role="switch" aria-checked="${oscuro()}"`)}${fila('ajustes', I.ajustes, 'Ajustes')}</div>
 <div class="dos"><button data-a="hub">Salir</button><button class="pri">Seguir jugando</button></div>`, 'pausa' + (g.limite ? ' tapa' : '')); };
 $('pausa').onclick = () => J && pausa();
 const fin = () => { const g = JUEGOS[J.id], sig = Object.keys(JUEGOS).find(i => !S.res[`d:${i}:${fecha()}`]), q = J.hoy ? null : nivel(J.id), m = J.previa, lim = !!g.limite, n = lim ? J.fallos : J.pistas;
   const tres = J.hoy ? [racha(), racha() === 1 ? 'día de racha' : 'días de racha'] : lim && J.pistas ? [J.pistas, J.pistas === 1 ? 'pista' : 'pistas'] : m && [crono(m[0]), lim ? 'antes, en este nivel' : 'la vez anterior'];
   hoja(`<h2>${J.subio ? `¡Subes al nivel ${q.n}!` : n + J.pistas ? '¡Conseguido!' : lim ? '¡Sin un solo fallo!' : '¡Resuelto sin pistas!'}</h2><div class="cifras"><div><b>${crono(J.t)}</b>tiempo</div><div><b>${n}</b>${lim ? (n === 1 ? 'fallo' : 'fallos') : n === 1 ? 'pista' : 'pistas'}</div>${tres ? `<div><b>${tres[0]}</b>${tres[1]}</div>` : ''}</div>
-${J.hoy ? (sig ? '' : '<p>Has completado todos los retos de hoy.</p>') : `${camino(q)}<p>${J.suma ? faltan(q) : 'Con más de tres pistas, la partida no cuenta para subir.'}</p>`}
+${J.hoy ? (sig ? '' : '<p>Has completado todos los retos de hoy.</p>') : `${camino(q)}<p>${faltan(q)}</p>`}
 <div class="dos"><button data-a="hub">Inicio</button>${J.hoy ? sig ? `<button class="pri" data-ir="${sig}-hoy">Reto de ${JUEGOS[sig].nombre}</button>` : '<button class="pri" data-a="nivel">Jugar en mi nivel</button>' : '<button class="pri" data-a="otro">Siguiente partida</button>'}</div>`, 'fin');
   coloca(); $('juego').classList.add('ganado'); };
 // el tablero resuelto se queda a la vista, centrado en el hueco que deja la hoja: encima de ella o, tumbado, a su izquierda
@@ -251,6 +318,29 @@ const FIESTA = { reinas: k => `<i style="color:${ZONA[k % 8]}">${I.corona}</i>`,
 const fiesta = () => { if (quieto.matches || document.hidden) return; const j = J, t = $('tablero').getBoundingClientRect(), f = $('fiesta'); f.innerHTML = Array.from({ length: 26 }, (_, k) => `<span>${FIESTA[j.id](k, j)}</span>`).join('');
   [...f.children].forEach((e, k) => { const a = k / 26 * 6.283 + Math.random() * .3, r = t.width * (.35 + Math.random() * .4), x = Math.cos(a) * r, y = Math.sin(a) * r * .9 - 70, g = (Math.random() - .5) * 420, o = `translate(${t.left + t.width / 2 - 13}px,${t.top + t.height / 2 - 13}px)`;
     e.animate([{ transform: `${o} scale(.2)`, opacity: 0 }, { transform: `${o} translate(${x * .8}px,${y * .9}px) rotate(${g * .5}deg) scale(1)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.4,0,.8,.6)' }, { transform: `${o} translate(${x * 1.25}px,${y + 420}px) rotate(${g}deg) scale(.8)`, opacity: 0 }], { duration: 1500 + Math.random() * 500, delay: 180 + Math.random() * 90, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' }).finished.then(() => e.remove(), () => { }); }); };
+
+// ------------------------------------------------------------------ hoja de ajustes, con una muestra que cambia al mover los mandos
+const ajustes = () => { const des = (k, t) => { const [a, b] = AJ[claveAj(k)]; return `<label class="desliza"><span>${t}</span><input type="range" data-aj="${k}" min="${a}" max="${b}" step="${(b - a) / 100}" value="${valorAj(k)}"></label>`; };
+  const op = (id, t, v, os) => `<div class="op"><span id="op-${id}">${t}</span><div class="tramos" role="group" aria-labelledby="op-${id}">${os.map(([x, n]) => `<button data-op="${id}" data-v="${x}" aria-pressed="${x === v}">${n}</button>`).join('')}</div></div>`, y = $('hoja').open && $('hoja').classList.contains('ajustes') ? $('hoja').scrollTop : 0;
+  const m = (x, k, c = '') => `<div data-k="m${k}" class="${c}"><span>${x}</span></div>`;
+  hoja(`<h2>Ajustes</h2><div class="muestra" aria-hidden="true"><div class="hex t-gemelos">${m('🎾', 0)}${m('🕶️', 1)}${m('🔑', 2)}</div><div class="hex t-ausente">${m(48, 3, 'i0')}${m(7, 4, 'i1')}</div></div>
+<div class="mandos">${des('tam', 'Tamaño')}${des('brillo', 'Brillo')}${des('calidez', 'Calidez')}${des('fondo', 'Fondo')}</div><p>Para Gemelos y Ausente. El color se guarda aparte para el día y para la noche.</p>
+<div class="ops">${op('modo', 'Modo', S.modo || '', [['', 'Auto'], ['dia', 'Día'], ['noche', 'Noche']])}${op('mano', 'Botones', S.aj.mano || 'izq', [['izq', 'Izquierda'], ['der', 'Derecha']])}${op('pistas', 'Pistas', String(S.aj.pistas || 1), [['1', '1'], ['2', '2'], ['3', '3']])}${op('info', 'Horizontal', S.aj.info ? 'si' : 'no', [['no', 'Sin datos'], ['si', 'Con datos']])}</div>
+<div class="dos"><button data-op="serie">De serie</button><button class="pri">Listo</button></div>`, 'ajustes' + (J && JUEGOS[J.id].limite ? ' tapa' : '')); $('hoja').scrollTop = y; };
+const fija = (o, v) => { if (o === 'serie') S.aj = {}; else if (o === 'modo') S.modo = v || undefined; else if (o === 'pistas') S.aj.pistas = +v; else if (o === 'info') S.aj.info = v === 'si'; else S.aj.mano = v; S.aj = limpiaAj(S.aj); guarda(); modo(); if (J) pinta(); ajustes(); $('hoja').querySelector(`[data-op="${o}"][data-v="${v}"]`)?.focus({ preventScroll: true }); };
+
+// ------------------------------------------------------------------ copia de seguridad: niveles y marcas en un texto que se puede guardar en Notas
+const progreso = (aviso = '') => hoja(`<h2>Tu progreso</h2><div class="niveles">${Object.entries(JUEGOS).map(([id, g]) => { const q = nivel(id); return `<div><span>${g.nombre}</span><b>Nivel ${q.n}</b>${puntos(q.p)}</div>`; }).join('')}</div><p>${aviso || 'Al actualizar se conserva. No borres el icono para actualizar: se pierde con él.'}</p><div class="dos"><button data-a="pega">Recuperar</button><button class="pri" data-a="copia">Guardar copia</button></div><div class="version"><span>Versión ${VERSION}</span>${registro ? '<button data-a="busca">Buscar actualización</button>' : ''}</div>`);
+// la app se actualiza sola al abrirla con conexión; esto lo hace a la vista. Si hay versión nueva, la portada se recarga sola al terminar de bajarla
+let registro = null; const busca = async () => { progreso('Buscando…'); let t; try { await registro.update(); t = registro.installing || registro.waiting ? 'Hay versión nueva. Se está descargando y la app se reiniciará sola.' : 'Ya tienes la última versión.'; } catch { t = 'No he podido buscarla. Comprueba la conexión.'; } if (!J && $('hoja').open) progreso(t); };
+const copiaSeg = async () => { const t = 'RECREO1:' + btoa(JSON.stringify({ niv: S.niv, res: S.res, aj: S.aj })); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text: t }); progreso('Copia guardada. Para recuperarla, pega aquí ese texto.'); } else { await navigator.clipboard.writeText(t); progreso('Copia en el portapapeles. Pégala en Notas o en un mensaje para ti.'); } } catch (e) { if (e.name !== 'AbortError') pega(t, 'No he podido copiarlo solo. Mantén pulsado el texto y elige Copiar.'); } };
+const pega = (t = '', txt = 'Pega el texto de tu copia. Se queda siempre lo mejor de cada juego: no perderás lo que ya tienes.') => { hoja(`<h2>${t ? 'Tu copia' : 'Recuperar copia'}</h2><p>${txt}</p><textarea id="pegado" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Texto de la copia">${t}</textarea><div class="dos"><button data-a="progreso">Volver</button>${t ? '' : '<button class="pri" data-a="recupera">Recuperar</button>'}</div>`); };
+// se mezcla con lo que hay y se comprueba dato a dato: un texto cortado o ajeno no toca nada
+const recupera = () => { let c; try { c = JSON.parse(atob($('pegado').value.replace(/\s/g, '').split('RECREO1:')[1])); } catch { } const ent = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
+  const niv = Object.entries(c?.niv || {}).filter(([id, s]) => JUEGOS[id] && ent(s?.d, 0, 2) && Array.isArray(s.t) && s.t.length === 3 && s.t.every(t => ent(t?.[0], 1, 10) && ent(t[1], 0, 3))); if (!niv.length) return progreso('Ese texto no es una copia de Recreo, o le falta un trozo. No he cambiado nada.');
+  for (const [id, s] of niv) { const a = (nivel(id), S.niv[id]); a.t = a.t.map((t, k) => t[0] * 4 + t[1] >= s.t[k][0] * 4 + s.t[k][1] ? t : [...s.t[k]]); a.d = Math.max(a.d, s.d); }
+  for (const [k, b] of Object.entries(c.res || {})) if (/^[dpn]:[a-z]+:[\d:-]+$/.test(k) && JUEGOS[k.split(':')[1]] && Array.isArray(b) && ent(b[0], 0, 1e6) && ent(b[1], 0, 1e4)) marca(k, [b[0], b[1]]);
+  S.aj = { ...limpiaAj(c.aj), ...S.aj }; guarda(); viste(); hub(); progreso('Copia recuperada.'); };
 
 // ------------------------------------------------------------------ inicio
 const pieza = (x, y, t, f, a = 0) => `<g transform="translate(${x} ${y})"><rect y="3" width="27" height="27" rx="6" fill="#0003"/><rect width="27" height="27" rx="6" fill="${f}"/><text x="13.500" y="19" text-anchor="middle" font-size="14" font-weight="700" fill="${a ? '#fff' : '#221c33'}" font-family="ui-rounded,Fredoka,sans-serif">${t}</text></g>`;
@@ -279,19 +369,21 @@ const ruta = () => { const [id, m] = location.hash.slice(1).split('-'), nuevo = 
   cambia(va).then(() => { const x = banda(viejo); if (x) x.style.viewTransitionName = ''; estrena(); }, () => { }); };
 addEventListener('hashchange', ruta);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (J && !J.fin && !J.parado) { salva(); if (JUEGOS[J.id].limite) { J.parado = true; pinta(); } } } else { if (!$('hub').hidden) hub(); } });
-$('pausa').innerHTML = I.pausa; $('reini').innerHTML = I.reinicio; $('deshacer').innerHTML = I.deshacer + '<span>Deshacer</span>';
+$('ajustes').innerHTML = I.ajustes; $('ajustes').onclick = () => ajustes(); $('progreso').innerHTML = I.barras; $('progreso').onclick = () => progreso(); $('pausa').innerHTML = I.pausa; $('reini').innerHTML = I.reinicio; $('deshacer').innerHTML = I.deshacer + '<span>Deshacer</span>';
 
 // noche: sigue al sistema, salvo que se elija lo contrario
 const sistema = matchMedia('(prefers-color-scheme:dark)'), oscuro = () => S.modo ? S.modo === 'noche' : sistema.matches;
 const barra = () => { const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.fillStyle = getComputedStyle($('hub').hidden ? $('juego') : document.querySelector('#hub header')).backgroundColor; c.fillRect(0, 0, 1, 1); const [r, g, b] = c.getImageData(0, 0, 1, 1).data, x = `rgb(${r},${g},${b})`; document.querySelector('meta[name=theme-color]').content = x; document.documentElement.style.background = document.body.style.background = x; };
-const modo = () => { const r = document.documentElement; S.modo ? r.dataset.modo = S.modo : delete r.dataset.modo; const o = oscuro(); $('luz').innerHTML = o ? I.dia : I.noche; $('luz').setAttribute('aria-label', o ? 'Cambiar a modo día' : 'Cambiar a modo noche'); barra(); };
-const cambiaLuz = $('luz').onclick = () => { const o = !oscuro(); S.modo = o === sistema.matches ? undefined : o ? 'noche' : 'dia'; guarda(); modo(); };
+const modo = () => { const r = document.documentElement; S.modo ? r.dataset.modo = S.modo : delete r.dataset.modo; viste(); barra(); };
+const cambiaLuz = () => { const o = !oscuro(); S.modo = o === sistema.matches ? undefined : o ? 'noche' : 'dia'; guarda(); modo(); };
 sistema.addEventListener('change', modo);
 // arranque: se tiran los retos sin terminar de otros días y se pide al sistema que no borre el progreso
-S = { ...S, ...lee() }; for (const k in S.curso) if (k.startsWith('d:') && !k.endsWith(fecha())) delete S.curso[k];
+S = { ...S, ...lee() }; S.aj = limpiaAj(S.aj); for (const k in S.curso) if (k.startsWith('d:') && !k.endsWith(fecha())) delete S.curso[k];
+// versión 11: los tableros de Fusión son otros, así que sus marcas por tablero ya no valen. Los niveles no se tocan
+if (!(S.ver >= 11)) { for (const k in S.res) if (k.startsWith('p:fusion:')) delete S.res[k]; S.ver = 11; }
 ruta(); modo(); navigator.storage?.persist?.().catch(() => { });
 // sin conexión. Al volver a la app se mira si hay versión nueva; se estrena en la portada, nunca a mitad de partida
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) { const sw = navigator.serviceWorker, habia = !!sw.controller;
   sw.addEventListener('controllerchange', () => { if (!habia) return; nueva = true; estrena(); });
-  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => document.hidden || r.update().catch(() => { })), () => { }); }
+  sw.register('sw.js').then(r => (registro = r, document.addEventListener('visibilitychange', () => document.hidden || r.update().catch(() => { }))), () => { }); }
 }

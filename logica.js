@@ -154,10 +154,13 @@
   F.resuelve = (t0, w, tope = 150000) => { const malo = new Set(); let n = 0;
     const f = t => { const q = t.filter(Boolean); if (q.length === 1) return q[0] < 1000 ? [] : null; const k = t.join(); if (malo.has(k)) return null; if (++n > tope) return undefined;
       if (junta(t, w)) for (const [a, b, s] of F.jugadas(t, w)) { const u = [...t]; u[a] = 0; u[b] = s; const r = f(u); if (r) return [[a, b, s], ...r]; if (r === undefined) return r; } malo.add(k); return null; }; return f(t0); };
-  F.genera = (nivel, r) => { const [w, h] = [[3, 3], [3, 4], [4, 4]][nivel], N = w * h, t = Array(N).fill(0), fin = [[12, 16, 18, 20, 24, 28, 32], [24, 32, 36, 40, 48, 56, 64], [48, 56, 64, 72, 80, 96]][nivel]; t[Math.floor(r() * N)] = fin[Math.floor(r() * fin.length)];
-    let com = 0; const mc = [2, 3, 4][nivel], meta = N - (r() < .35 ? 1 : 0);
-    while (t.filter(Boolean).length < meta) { const op = []; t.forEach((a, k) => { if (!a || a >= 1000) return; for (const v of F.vec(w, N, k)) if (!t[v]) { if (a % 2 === 0) op.push([k, v, a / 2, a / 2, a > 6 ? 7 : 3]); if (com < mc) { for (const q of [1, 2, 3, 4, 5]) if (a > q && a < 25) { op.push([k, v, a - q, 1000 + q, .22]); op.push([k, v, 1000 + q, a - q, .22]); } for (const q of [2, 3]) if (a % q === 0 && a > q) { op.push([k, v, a / q, 2000 + q, .4]); op.push([k, v, 2000 + q, a / q, .4]); } } } });
-      if (!op.length) return null; let x = r() * op.reduce((s, o) => s + o[4], 0), e = op[0]; for (const o of op) { x -= o[4]; if (x <= 0) { e = o; break; } } t[e[0]] = e[2]; t[e[1]] = e[3]; if (e[2] >= 1000 || e[3] >= 1000) com++; }
+  // comodines posibles en cada tablero: uno o dos tipos, repetidos, para que el mismo valga en varios sitios
+  F.COMODINES = [[[1001], [1002], [1003], [1002, 1001], [1001, 1003]], [[1002], [1001, 1003], [1003], [1002, 1003], [1002, 1001], [1002, 2002]], [[1002, 1003], [1001, 1004], [1002, 2002], [1003, 2002], [1001, 1002, 1003], [1002, 2003]]];
+  // se construye hacia atrás: se parte del número final y se va deshaciendo en mitades o en número y comodín
+  F.genera = (nivel, r) => { const [w, h] = [[3, 3], [3, 4], [4, 4]][nivel], N = w * h, t = Array(N).fill(0), [mn, mx] = [[10, 34], [16, 50], [24, 80]][nivel], ops = F.COMODINES[nivel], com = ops[Math.floor(r() * ops.length)]; t[Math.floor(r() * N)] = mn + Math.floor(r() * (mx - mn));
+    let puestos = 0; const mc = [2, 3, 4][nivel], meta = N - (nivel ? r() < .35 ? 1 : 0 : Math.floor(r() * 4)); // en fácil, de 6 a 9 fichas
+    while (t.filter(Boolean).length < meta) { const op = []; t.forEach((a, k) => { if (!a || a >= 1000) return; const g = a > 9 ? 6 : a > 5 ? 2 : .8; for (const v of F.vec(w, N, k)) if (!t[v]) { if (a % 2 === 0) op.push([k, v, a / 2, a / 2, g * 1.2]); if (puestos < mc) for (const c of com) { const q = c % 1000, b = c < 2000 ? a - q : a % q ? 0 : a / q; if (b > 0) { op.push([k, v, b, c, g * .3]); op.push([k, v, c, b, g * .3]); } } } });
+      if (!op.length) return null; let x = r() * op.reduce((s, o) => s + o[4], 0), e = op[0]; for (const o of op) { x -= o[4]; if (x <= 0) { e = o; break; } } t[e[0]] = e[2]; t[e[1]] = e[3]; if (e[2] >= 1000 || e[3] >= 1000) puestos++; }
     return { w, t }; };
   F.suerte = (p, r, n) => { let g = 0; for (let i = 0; i < n; i++) { let t = [...p.t]; for (;;) { const j = F.jugadas(t, p.w); if (!j.length) break; const [a, b, s] = j[Math.floor(r() * j.length)]; t[a] = 0; t[b] = s; } const q = t.filter(Boolean); if (q.length === 1 && q[0] < 1000) g++; } return g / n; };
 
@@ -165,15 +168,21 @@
   const M = L.gemelos = {};
   // los objetos de Impulse que mandó el usuario, y ninguno más: pocos y siempre los mismos, para reconocerlos de un vistazo. Van agrupados por parecido
   M.GRUPOS = `🏀 🎾|🏈 🏉|🏓 🏸|🛹 🛷|🥊|💿 🥏|🤿|🔋 💊|🎤 🎷|🎹|🛞 ⚙️|🔍 🔭 🔬|💰 🥇|👠 👟|🍾|🥤 🧃|💳 🎟️ 🃏|✂️|🔑 🔧|🖨️ 💾|💻 📱|🧲|🧯|💄 🖍️|☕ 🫖|🕶️|🐚|📷 🎬|🎁 🛍️|📦 🧺 🪤|🍭 🍬|🍿|🍪|🎲|🎄|🎃|💼 🧳|🗺️ 🗞️|💌|📚 📖|🧢 👒 🎓|💎 💍|🧤 🧣 🧦|🧶|🎨`.split('|').map(s => s.split(' '));
-  // el tablero va siempre lleno, así que el hexágono no cambia de tamaño durante la partida; crece al subir de dificultad
-  M.REJAS = [[5, 8], [6, 9], [6, 10]]; M.FASES = 5; M.LIMITE = 150;
-  // parejas por fase: siempre se empieza con tres; de 3-3-3-3-3 en el nivel 1 a 3-3-4-4-5 en el 30
-  M.parejas = (n, f) => 3 + Math.floor(.25 + f / 4 * (.5 + 1.6 * (n - 1) / 29));
+  // La dificultad sube con el nivel y con la fase por cuatro caminos: fichas, parejas, objetos parecidos y distancia entre las dos iguales
+  // fichas: columnas y filas que llenan la pantalla, de 28 a 60. El nivel 1 va de 28 a 40 y el 30, de 48 a 60
+  M.REJAS = [[4, 7], [5, 7], [5, 8], [6, 8], [6, 9], [6, 10]]; M.FASES = 5; M.LIMITE = 150;
+  M.reja = (n, f) => { const q = (n - 1) / 29, a = 3 * q, b = 1.6 + 3.4 * q; return M.REJAS[Math.round(a + (b - a) * f / 4)]; };
+  M.PAREJAS = [[3, 4, 4, 4, 4], [3, 4, 4, 4, 5], [3, 4, 4, 5, 5]]; M.parejas = (n, f) => M.PAREJAS[(n - 1) / 10 | 0][f];
+  // grupos que salen enteros, con todos sus parecidos: ninguno en fácil, hasta diez al final
+  M.parecidos = (n, f) => Math.round(Math.max(0, n - 10) / 20 * (4 + 1.5 * f));
+  const lejos = (w, a, b) => { const y = k => (k / w | 0) + k % w % 2 / 2; return Math.hypot((a % w - b % w) * .81, (y(a) - y(b)) * .94); };
   // n: nivel de 1 a 30 · semilla: cambia el tablero sin cambiar la dificultad
-  M.genera = (n, semilla) => { const r = L.azar(7919 * n + semilla * 104729), d = Math.min(2, (n - 1) / 10 | 0), [w, h] = M.REJAS[d];
-    return { fases: rango(M.FASES).map(f => { const q = M.parejas(n, f), N = w * h - q, gs = L.baraja(M.GRUPOS.map(g => L.baraja([...g], r)), r), u = [];
-      for (let k = 0; u.length < N; k++) for (const g of gs) u.push(...(d === 2 ? g : g.slice(k, k + 1))); u.length = N; // en difícil, los parecidos salen juntos; antes, solo cuando ya no quedan otros
-      return { w, h, objs: L.baraja([...u, ...L.baraja([...u], r).slice(0, q)], r) }; }) }; };
+  M.genera = (n, semilla) => { const r = L.azar(7919 * n + semilla * 104729), gs = L.baraja(M.GRUPOS.map(g => L.baraja([...g], r)), r); // un reparto por partida: las fases repiten objetos y añaden pocos nuevos
+    return { fases: rango(M.FASES).map(f => { const [w, h] = M.reja(n, f), q = M.parejas(n, f), N = w * h - q, van = gs.filter(g => g.length > 1).slice(0, M.parecidos(n, f)), resto = gs.filter(g => !van.includes(g));
+      const u = [...van.flat(), ...resto.map(g => g[0]), ...resto.flatMap(g => g.slice(1))].slice(0, N), pares = L.baraja([...u], r).slice(0, q);
+      // de doce repartos, se queda con uno de parejas cercanas al principio y separadas al final
+      const op = rango(12).map(() => { const objs = L.baraja([...u, ...pares], r); return [pares.reduce((s, o) => s + lejos(w, objs.indexOf(o), objs.lastIndexOf(o)), 0) / q, objs]; }).sort((a, b) => a[0] - b[0]);
+      return { w, h, objs: op[Math.round(11 * (.1 + .5 * (n - 1) / 29 + .1 * f))][1] }; }) }; };
 
   // ---------------------------------------------------------------- AUSENTE (contrarreloj): del 1 al N falta uno
   const A = L.ausente = {};
@@ -181,9 +190,13 @@
   // columnas y filas que llenan la pantalla del móvil: de 24 números a 80. El nivel 1 va de 24 a 35 y el 30, de 48 a 80
   A.REJAS = [[4, 6], [5, 7], [6, 8], [6, 9], [7, 9], [7, 10], [8, 10]];
   A.reja = (n, f) => { const q = (n - 1) / 29, a = 2 * q, b = 1 + 5 * q; return A.REJAS[Math.round(a + (b - a) * f / 4)]; };
+  // respuestas falsas: cuanto más nivel, más se parecen entre sí (misma decena, misma unidad o cifras del revés). El parecido se toma de una opción al azar, no siempre de la buena, para que la buena no se delate
+  A.sim = (x, y) => { const c = v => String(v).padStart(2, '0'), a = c(x), b = c(y); return x !== y && (a[0] === b[0] || a[1] === b[1] || a === b[1] + b[0]); };
+  A.otras = (falta, nums, m, parte, r) => { const k = Math.round(m * parte), eje = k && r() * (m + 1) >= 1 ? nums.find(x => A.sim(x, falta)) || falta : falta, o = new Set(eje === falta ? [] : [eje]);
+    for (const x of nums) if (o.size < k && A.sim(x, eje)) o.add(x); for (const x of nums) if (o.size < m) o.add(x); return [...o]; };
   A.genera = (n, semilla) => { const r = L.azar(15485863 + 6151 * n + semilla * 32452843), d = Math.min(2, (n - 1) / 10 | 0), tono = Math.floor(r() * 6);
     return { fases: rango(A.FASES).map(f => { const [w, h] = A.reja(n, f), N = w * h + 1, falta = 1 + Math.floor(r() * N), nums = L.baraja(rango(N).map(x => x + 1).filter(x => x !== falta), r);
-      return { w, h, N, falta, nums, tinta: nums.map(() => (tono + Math.floor(r() * A.TINTAS[d])) % 6), opc: L.baraja([falta, ...L.baraja([...nums], r).slice(0, A.OPC[d][f] - 1)], r) }; }) }; };
+      return { w, h, N, falta, nums, tinta: nums.map(() => (tono + Math.floor(r() * A.TINTAS[d])) % 6), opc: L.baraja([falta, ...A.otras(falta, L.baraja([...nums], r), A.OPC[d][f] - 1, .8 * (n - 1) / 29 + .05 * f, r)], r) }; }) }; };
 
   G.Logica = L; if (typeof module !== 'undefined') module.exports = L;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -13,12 +13,12 @@
   if (m ? m === 'noche' : matchMedia('(prefers-color-scheme:dark)').matches) document.querySelector('meta[name=theme-color]').content = '#5e2438';
   if (!CSS.supports('font', '-apple-system-body')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap' })); }
 </script></head><body>
-<main id="hub"><header><h1>Recreo</h1><p id="racha"></p><button id="luz" class="ico"></button></header><nav id="bandas" aria-label="Juegos"></nav></main>
+<main id="hub"><header><h1>Recreo</h1><p id="racha"></p><button id="progreso" class="ico" aria-label="Tu progreso"></button><button id="ajustes" class="ico" aria-label="Ajustes"></button></header><nav id="bandas" aria-label="Juegos"></nav></main>
 <main id="juego" hidden>
-  <header><button id="pausa" class="bola" aria-label="Pausa y ajustes"></button><button id="reini" class="bola" aria-label="Reiniciar la partida"></button><div id="pildora"><span id="fase"></span><output id="reloj">0:00</output><i id="resta"></i></div></header>
+  <header><div id="pildora"><span id="fase"></span><output id="reloj">0:00</output><i id="resta"></i></div></header>
   <div id="marco"><div id="tablero"></div><p id="aviso" role="status" hidden></p><div id="inicio" hidden><p id="previa"></p><button id="empieza">Empezar</button></div></div>
   <div id="opciones" hidden role="group" aria-label="Opciones"></div>
-  <div id="mando"><div id="voz" aria-live="polite"><p id="txt"></p></div><button id="deshacer" class="mano"></button><button id="pista" class="mano"></button></div>
+  <div id="mando"><div id="voz" aria-live="polite"><p id="txt"></p></div><button id="pausa" class="bola" aria-label="Pausa y ajustes"></button><button id="reini" class="bola" aria-label="Reiniciar la partida"></button><button id="deshacer" class="mano"></button><button id="pista" class="mano"></button></div>
   <div id="fiesta" aria-hidden="true"></div>
 </main>
 <dialog id="hoja"><div id="hojac"></div></dialog>
