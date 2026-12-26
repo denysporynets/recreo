@@ -227,9 +227,9 @@
   B.resuelve = p => { const N = p.w * p.h, e = Array(N).fill(0), V = B.vec(p.w, p.h), u = [0, 0, 0, 0]; B.abre(p, e, p.i);
     for (;;) { let c = true; while (c) { c = false; for (let k = 0; k < N; k++) { if (e[k] !== 1 || !p.n[k]) continue; let q = p.n[k]; const t = []; for (const x of V[k]) if (!e[x]) t.push(x); else if (e[x] === 2) q--; if (!t.length) continue; if (!q) { t.forEach(x => B.abre(p, e, x)); u[1]++; c = true; } else if (q === t.length) { t.forEach(x => e[x] = 2); u[1]++; c = true; } } }
       if (!e.includes(0)) return { u, puntos: u[1] * .12 + u[2] + u[3] * 3, e }; const s = B.paso(p, e); if (!s) return { e, atasco: true }; u[s.t]++; s.minas.forEach(x => e[x] = 2); s.seguras.forEach(x => B.abre(p, e, x)); } };
-  // [columnas, filas], minas y puntos de cada nivel. Fácil cabe en la pantalla; Media y Difícil se desplazan. En Difícil, siempre las 99 minas del experto clásico
-  B.TAMANOS = [[9, 13], [16, 16], [16, 30]]; B.minas = n => n <= 10 ? 13 + Math.round(7 * (n - 1) / 9) : n <= 20 ? 32 + Math.round(8 * (n - 11) / 9) : 99;
-  B.META = n => n <= 10 ? 3 + 6 * (n - 1) / 9 : n <= 20 ? 9 + 7 * (n - 11) / 9 : 27 + 15 * (n - 21) / 9;
+  // [columnas, filas], minas y puntos de cada nivel. Fácil cabe en la pantalla; Media y Difícil se desplazan. En Difícil crece el tablero, no la complicación: del experto clásico (16 × 30, 99 minas) a 24 × 30 con 150
+  B.tamano = n => n <= 10 ? [9, 13] : n <= 20 ? [16, 16] : [16 + Math.round(8 * (n - 21) / 9), 30]; B.minas = n => n <= 10 ? 13 + Math.round(7 * (n - 1) / 9) : n <= 20 ? 32 + Math.round(8 * (n - 11) / 9) : Math.round(99 + 51 * (B.tamano(n)[0] - 16) / 8);
+  B.META = n => n <= 10 ? 3 + 6 * (n - 1) / 9 : n <= 20 ? 9 + 7 * (n - 11) / 9 : 27 * B.tamano(n)[0] / 16;
   const cuenta = p => { const V = B.vec(p.w, p.h); p.n = p.m.map((x, k) => { if (x) return 0; let n = 0; for (const c of V[k]) if (p.m[c]) n++; return n; }); return p; };
   // un tablero al azar con muchas minas casi siempre obliga a adivinar. Cuando el resolutor se atasca, se mueven unas minas de esa frontera a otra parte (o al revés) y se vuelve a empezar, hasta que todo se deduce
   B.genera1 = (w, h, t, r) => { const N = w * h, V = B.vec(w, h), i = (2 + Math.floor(r() * (h - 4))) * w + 2 + Math.floor(r() * (w - 4)), libre = new Set([i, ...V[i]]), m = Array(N).fill(false); L.baraja(rango(N).filter(k => !libre.has(k)), r).slice(0, t).forEach(k => m[k] = true); const p = cuenta({ w, h, t, i, m });
@@ -238,7 +238,7 @@
       const vac = lejos.filter(c => !m[c]), lle = lejos.filter(c => m[c]); if (con.length && vac.length >= con.length && (r() < .5 || lle.length < sin.length)) con.forEach((c, q) => { m[c] = false; m[vac[q]] = true; }); else if (sin.length && lle.length >= sin.length && !sin.some(c => libre.has(c))) sin.forEach((c, q) => { m[c] = true; m[lle[q]] = false; }); else { const o = L.baraja(rango(N).filter(c => !libre.has(c) && m[c]), r)[0], d = L.baraja(rango(N).filter(c => !libre.has(c) && !m[c]), r)[0]; m[o] = false; m[d] = true; }
       cuenta(p); } return null; };
   // de varias decenas de tableros, el que más se acerca a los puntos del nivel, sin claros enormes que dejen poco por jugar
-  B.genera = (n, semilla) => { const r = L.azar(104729 * n + semilla * 7907), [w, h] = B.TAMANOS[(n - 1) / 10 | 0], t = B.minas(n), meta = B.META(n); let mejor = null, dif = 99;
+  B.genera = (n, semilla) => { const r = L.azar(104729 * n + semilla * 7907), [w, h] = B.tamano(n), t = B.minas(n), meta = B.META(n); let mejor = null, dif = 99;
     for (let v = 0; v < 36 && dif > .8; v++) { const p = B.genera1(w, h, t, r); if (!p) continue; const e = Array(w * h).fill(0); B.abre(p, e, p.i); const d = Math.abs(p.puntos - meta) + Math.max(0, e.filter(x => x).length / w / h - .42) * 60; if (d < dif) { dif = d; mejor = p; } }
     return mejor || B.genera(n, semilla + 1e6); };
 
